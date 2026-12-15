@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devfolio — Professional portfolio builder</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/home.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body class="loading">
+<div id="home"></div>
+<header>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" fill="#235df5" rx="10"/><path d="M11 12 6 17l5 5m12-10 5 5-5 5M19 8l-4 18" stroke="white" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Devfolio</div>
+<i></i><button id="title" data-act="menu"></button>
+<div id="history"></div><span id="saved"></span>
+<button class="outline" id="preview" data-act="preview"></button>
+<button class="primary" id="publish" data-act="publish"></button>
+<button id="account" data-act="account" title="Account"></button>
+</header>
+<main>
+<aside><nav id="tabs"></nav><div class="inspector"><div id="fields"></div><div class="foot"></div></div></aside>
+<section id="stage"><div id="toolbar"></div><div id="frame"></div></section>
+</main>
+<dialog></dialog><div id="toast" role="status"></div>
+</body></html>

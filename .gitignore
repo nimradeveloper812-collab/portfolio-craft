@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+test-export.html
+*.db*
+desktop.png
+phone.png
+editor.png
+landing.png
+welcome.png
+gallery.png
+catalog.png
