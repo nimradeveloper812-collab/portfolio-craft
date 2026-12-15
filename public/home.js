@@ -70,7 +70,7 @@ export function home({brand,user,render}){
  root.innerHTML=`<div class="top"><div class="wrap">
  <a class="brand" href="#top">${brand}</a>
  <nav><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
- <div class="join"><button data-act="${user.email?'account':'login'}">${user.email?'Account':'Sign in'}</button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
+ <div class="join">${user.browserOnly?'':`<button data-act="${user.email?'account':'login'}">${user.email?'Account':'Sign in'}</button>`}${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
  <section class="collection" id="top"><div class="wrap" id="templates">
  <div class="pitch"><div><h1>Portfolio templates</h1>
@@ -86,7 +86,7 @@ export function home({brand,user,render}){
  ${[['grid','Choose a template','Preview each design on a phone or desktop. Pick the layout that fits your work.'],['profile','Add your details','Describe your experience, services and achievements. Add work samples and a CV.'],['download','Share your website','Download your portfolio as a single file or publish it on your Devfolio server.']].map(([icon,title,desc],i)=>`<div>${I(icon,24)}<h3>${i+1}. ${title}</h3><p>${desc}</p></div>`).join('')}
  </div>${cta(create)}
  </section>
- <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
+ <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${user.browserOnly&&q.includes('share')?'Choose Download to save a standalone HTML file. Send the file or upload it to a web host. Your draft stays in this browser.':a}</p></details>`).join('')}</section>
  <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>`
  root.querySelectorAll('.mini').forEach(node=>previews.observe(node))
  const search=$('.find input')

@@ -22,6 +22,16 @@ With Chrome installed, run `npm ci` followed by `npm test`. Tests launch an isol
 
 ## Hosting
 
+### Vercel
+
+Deploy the repository root with the included vercel.json. Static assets come from public and api/folio.js serves the API. Without database credentials, the builder uses IndexedDB on this browser. Clearing site storage removes the draft. Download the HTML before switching devices or enabling hosted storage. Browser drafts are not automatically uploaded.
+
+For accounts and hosted publishing, set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel's server-side environment variables and redeploy. Use a dedicated, empty Turso database with write access. The API creates its tables on first use. Never put tokens in public files. Vercel request limits apply to the entire draft including encoded attachments.
+
+Run `node test-hosted.mjs` after installing the development dependencies to check the browser-only fallback. Run `npm test` for the local SQLite version.
+
+### Self-hosted Node
+
 The default server accepts local connections only. Configure HOST, PORT and DB_PATH for a single Node instance with persistent disk. Keep the database outside public and out of shared folders. Use HTTPS and set SECURE_COOKIE=1 behind a TLS proxy. Set up backups, guest cleanup, abuse limits, account recovery and email verification before a public launch. No billing or external AI service is configured.
 
 See prompts.md for the generated sample assets and public/font-license.txt for DM Sans licensing.

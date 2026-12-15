@@ -1,3 +1,4 @@
+import {browserDraft} from '/draft.js'
 import {professionalLayout,demoData} from '/layouts.js'
 import {home,styles,fitMiniatures,visibleStyles} from '/home.js'
 import {icon as I} from '/icons.js'
@@ -6,7 +7,7 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const sample={title:"My Portfolio",name:'Maya Chen',role:'Frontend Developer',photo:'/maya.jpg',location:'San Francisco, CA',bio:'Computer science student building responsive websites and web apps with React and JavaScript.',available:true,email:'maya@example.com',github:'',linkedin:'',dribbble:'',theme:'Light',font:'Modern',layout:'Code',radius:14,degree:'BS Computer Science',school:'San Francisco State University',year:'2027',skills:['HTML','CSS','JavaScript','React','Tailwind CSS','Git'],projects:[{title:'StudyFlow',detail:'A study planner for tracking assignments and deadlines across courses.',tech:'React, Tailwind CSS',demo:'study'},{title:'Skycast',detail:'A weather dashboard with city search and five-day forecasts.',tech:'JavaScript, CSS',demo:'weather'}],experience:[]}
 const api=async(path,data={})=>{
  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- const result=await r.json()
+ const result=await r.json().catch(()=>({error:r.status===413?'Draft too large for online storage. Download a copy.':'Online storage unavailable.'}))
  if(!r.ok)throw Error(result.error)
  return result
 }
@@ -259,8 +260,8 @@ function historyButtons(){
 function save(){
  clearTimeout(timer)
  const n=revision,draft=JSON.parse(JSON.stringify(p))
- pending=pending.catch(()=>{}).then(()=>api('save',draft))
- pending.then(()=>{if(n===revision){dirty=false;$('#saved').innerHTML=I('cloud')+'Saved'}},e=>{$('#saved').textContent='Unsaved';toast(e.message)})
+ pending=pending.catch(()=>{}).then(()=>user.browserOnly?browserDraft(draft):api('save',draft))
+ pending.then(()=>{if(n===revision){dirty=false;$('#saved').innerHTML=user.browserOnly?'On this device':I('cloud')+'Saved'}},e=>{$('#saved').textContent='Unsaved';toast(e.message)})
  return pending
 }
 function update(render=true){
@@ -301,7 +302,7 @@ function panel(){
  $('#tabs').innerHTML=names.map((t,i)=>btn((i<steps.length?'open:':'tab:')+t,t.toLowerCase(),t,t===current?'active':'')).join('')
  const choices=(k,items)=>`<div class="choices">${items.map(x=>btn('choose:'+k+':'+x,'',x,p[k]===x?'active outline':'outline')).join('')}</div>`
  const heading=`<div class="stepHeading"><h2>${current==='Profile'?'Your profile':current}</h2>${pos>=0?`<span>Step ${pos+1} of ${steps.length}</span>`:''}</div>${pos>=0?`<div class="progress">${steps.map((_,i)=>`<b class="${i<=pos?'done':''}"></b>`).join('')}</div>`:''}`
- $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Template'+templateOptions()+'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`:field('title','Website title')+btn('publish','globe',user.slug?'Manage publication':'Publish website','outline')+btn('account','profile','Account settings','outline')+btn('generate','spark','Start a new portfolio','outline')}</div>`
+ $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Template'+templateOptions()+'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`:field('title','Website title')+btn('publish','globe',user.browserOnly?'Sharing options':user.slug?'Manage publication':'Publish website','outline')+btn('account','profile',user.browserOnly?'Browser storage':'Account settings','outline')+btn('generate','spark','Start a new portfolio','outline')}</div>`
  if(current==='Design')fitMiniatures($('#fields'))
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>=0&&pos<steps.length-1?btn('open:'+steps[pos+1],'next','Next: '+steps[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
@@ -403,11 +404,15 @@ async function act(action){
  case 'generate':modal('Start your portfolio','<p>Replace the current draft with your own details. You can undo this step.</p>'+input('name','Full name')+input('role','Professional title','text','','list="roles" placeholder="Frontend Developer"')+roleList()+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Create portfolio',({name,role,degree,school,email})=>{
  record();createProfile({name,role,degree,school,email});update();dialog.close();
  });break
- case 'publish':publication();break
+ case 'publish':if(user.browserOnly)return act('account');publication();break
  case 'unpublish':await api('unpublish');user.slug=null;dialog.close();panel();toast('Website unpublished');break
  case 'copy':await navigator.clipboard.writeText(location.origin+'/p/'+user.slug);dialog.close();toast('Link copied');break
  case 'close':dialog.close();break
  case 'account':case 'login':{
+ if(user.browserOnly){
+  modal('Saved on this device','<p>Drafts stay in this browser. Clearing site data deletes your draft. Download your website to keep a copy or upload it to a web host.</p><p>Sign-in and hosted publishing require an online database.</p>'+btn('download','download','Download website','primary'))
+  break
+ }
  if(user.email){modal('Account',`<p>${esc(user.email)}</p>`+btn('logout','profile','Sign out','outline'));break}
  const login=a==='login'
  modal(login?'Sign in':'Create account',`<p>${login?'Signing in replaces this guest session with your saved portfolio.':'Keep this portfolio and access it from other devices. Guest access expires after 30 days.'}</p>`+input('email','Email','email')+input('password','Password (8+ characters)','password','','minlength="8"')+btn(login?'account':'login','',login?'Create account':'Already registered? Sign in'),login?'Sign in':'Create account',async data=>{if(dirty)await save();await api(login?'login':'register',data);location.assign('/?edit')});break}
@@ -416,10 +421,16 @@ async function act(action){
 }
 async function start(){
  if(live){document.body.className='live';p=await api('site/'+location.pathname.slice(3));site();return}
- user=await api('load');p=user.draft||structuredClone(sample);p.layout??='Code'
- $('#saved').innerHTML=I('cloud')+'Saved'
+ user=await api('load').catch(()=>({browserOnly:true}))
+ if(user.browserOnly){
+  user.draft=await browserDraft().catch(e=>{toast(e.message);return null})
+
+ }
+ p=user.draft||structuredClone(sample);p.layout??='Code'
+ $('#saved').innerHTML=user.browserOnly?'On this device':I('cloud')+'Saved'
  $('#preview').innerHTML=I('eye')+'Preview'
- $('#publish').innerHTML='Publish'+I('arrow',16)
+ $('#publish').innerHTML=user.browserOnly?'Download'+I('download',16):'Publish'+I('arrow',16)
+ if(user.browserOnly)$('#publish').dataset.act='download'
  if(user.email)$('#account').textContent=user.email[0].toUpperCase()
  hasDraft=!!user.draft
  const brand=$('header .brand')
@@ -442,4 +453,7 @@ async function start(){
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='custom')act('custom');if(e.key==='Escape'&&!dialog.open&&document.body.classList.contains('preview'))act('preview')})
 }
-start().catch(e=>toast(e.message))
+start().catch(e=>{
+ document.body.className='live'
+ frame.innerHTML='<div class="options"><h2>Unable to open this page</h2><p>'+esc(e.message)+'</p><a href="/">Open portfolio builder</a></div>'
+})
