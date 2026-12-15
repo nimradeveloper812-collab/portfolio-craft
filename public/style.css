@@ -19,7 +19,6 @@ header i{height:24px;width:1px;background:var(--line);margin-left:10px}
 .outline{border:1px solid #dcdce4;box-shadow:0 1px 2px #00000008}
 .primary{background:var(--purple);color:white;box-shadow:0 2px 4px #3616ac21}
 .primary:hover{background:#5835d5}
-#account{background:#e1ebff;color:#1f55d8;border-radius:50%;width:36px;height:36px;font-size:13px;font-weight:700;margin-left:6px}
 main,aside,#stage{display:flex;min-height:0;flex:1}
 aside,#stage{flex-direction:column}
 
@@ -179,12 +178,12 @@ h1{font-size:9cqw}.hero h2{font-size:5.8cqw;margin:7px 0 12px}.hero small{margin
 article section,footer{padding-block:21px}
 }
 @media(max-width:940px){#saved,header i,#title{display:none}.preview #preview{margin-left:auto}}
-@media(max-width:900px){body:not(.preview,.live) #stage,#history,.brand svg{display:none}aside{width:100%}header{gap:6px;padding:0 12px;height:60px}.brand{margin-right:auto;font-size:22px}header button:is(.primary,.outline){padding:0 10px;font-size:13px}#account{margin:0;width:32px;height:32px}#tabs{justify-content:space-around}}
+@media(max-width:900px){body:not(.preview,.live) #stage,#history,.brand svg{display:none}aside{width:100%}header{gap:6px;padding:0 12px;height:60px}.brand{margin-right:auto;font-size:22px}header button:is(.primary,.outline){padding:0 10px;font-size:13px}#tabs{justify-content:space-around}}
 
 @media(min-width:370px) and (max-width:900px){body:not(.preview) #history{display:flex}#history button{padding:3px}#preview svg{display:none}}
-@media(max-width:900px){#tabs{justify-content:flex-start;width:68px;padding-inline:3px}.options{padding:20px 16px}.foot{padding:10px 16px}.photo{gap:4px}.photo img{width:44px;height:44px}.photo .outline{padding:0 8px}.brand{font-size:19px}#account{flex:none}}
+@media(max-width:900px){#tabs{justify-content:flex-start;width:68px;padding-inline:3px}.options{padding:20px 16px}.foot{padding:10px 16px}.photo{gap:4px}.photo img{width:44px;height:44px}.photo .outline{padding:0 8px}.brand{font-size:19px}}
 @media(max-height:790px){.options{gap:13px;padding-top:17px}.foot{padding-block:10px}textarea{min-height:80px}.photo img{height:46px;width:46px}}
-@media(max-width:390px){.brand{font-size:17px}header{padding:0 7px}header button:is(.primary,.outline){padding:0 7px}.stepHeading h2{font-size:18px}#publish svg{display:none}}
+@media(max-width:390px){.brand{font-size:17px}header{padding:0 7px}header button:is(.primary,.outline){padding:0 7px}.stepHeading h2{font-size:18px}#download svg{display:none}}
 
 
 /* Full-bleed photographic template */

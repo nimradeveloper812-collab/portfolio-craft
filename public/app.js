@@ -5,14 +5,7 @@ import {icon as I} from '/icons.js'
 const $=s=>document.querySelector(s)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const sample={title:"My Portfolio",name:'Maya Chen',role:'Frontend Developer',photo:'/maya.jpg',location:'San Francisco, CA',bio:'Computer science student building responsive websites and web apps with React and JavaScript.',available:true,email:'maya@example.com',github:'',linkedin:'',dribbble:'',theme:'Light',font:'Modern',layout:'Code',radius:14,degree:'BS Computer Science',school:'San Francisco State University',year:'2027',skills:['HTML','CSS','JavaScript','React','Tailwind CSS','Git'],projects:[{title:'StudyFlow',detail:'A study planner for tracking assignments and deadlines across courses.',tech:'React, Tailwind CSS',demo:'study'},{title:'Skycast',detail:'A weather dashboard with city search and five-day forecasts.',tech:'JavaScript, CSS',demo:'weather'}],experience:[]}
-const api=async(path,data={})=>{
- const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- const result=await r.json().catch(()=>({error:r.status===413?'Draft too large for online storage. Download a copy.':'Online storage unavailable.'}))
- if(!r.ok)throw Error(result.error)
- return result
-}
-const live=location.pathname.startsWith('/p/')
-let p,user,tab='Content',section='Profile',device='desktop',past=[],future=[],timer,notice,revision=0,pending=Promise.resolve(),dirty=false
+let p,tab='Content',section='Profile',device='desktop',past=[],future=[],timer,notice,revision=0,pending=Promise.resolve(),dirty=false
 const frame=$('#frame'),dialog=$('dialog')
 const url=x=>/^https?:\/\//i.test(x)?esc(x):/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(x)?'https://'+esc(x):''
 const image=x=>/^\/(maya|wave|orb|villa|bloom|ali|horizon|flux)\.jpg$|^data:image\/jpeg;base64,/.test(x)?esc(x):''
@@ -93,8 +86,9 @@ function chooseCV(){
  if(pdf.size>4000000)return toast('Choose a PDF under 4 MB.')
  const reader=new FileReader()
  reader.onload=()=>{
- if(!validPDF(reader.result))return toast('Choose a valid PDF file.')
- record();p.cv=reader.result;update()
+  const pdfData=String(reader.result||'').replace(/^data:[^;]*;base64,/,'data:application/pdf;base64,')
+  if(!validPDF(pdfData))return toast('Choose a valid PDF file.')
+  record();p.cv=pdfData;update(true,true)
  }
  reader.readAsDataURL(pdf)
  }
@@ -160,7 +154,6 @@ function markup(p){
 }
 function site(){
  frame.innerHTML=markup(p)
- if(live)document.title=[p.title||p.name,p.role].filter(Boolean).join(' — ')
 }
 let hasDraft=false
 function example(style,i){
@@ -195,7 +188,7 @@ function look(i){
  const list=visibleStyles(),pos=list.indexOf(i)
  const arrows=list.length>1?btn('look:'+list[(pos+list.length-1)%list.length],'prev','','','Previous template')+btn('look:'+list[(pos+1)%list.length],'next','','','Next template'):''
  dialog.innerHTML=`<div class="lookbar"><div class="arrows">${arrows}<strong>${style.title}</strong></div><div class="devices">${btn('screen:desktop','desktop','','selected','Desktop preview')}${btn('screen:mobile','mobile','','','Phone preview')}</div><div>${btn('use:'+i,'','Use template','primary') }${btn('close','close','','','Close preview')}</div></div><div class="lookbody"><div class="lookpage">${hasDraft?markup({...p,...style}):example(style,i)}</div></div>`
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
  dialog.querySelector('.lookpage').onclick=e=>{
  const link=e.target.closest('a')
  if(!link)return
@@ -207,13 +200,14 @@ function look(i){
 }
 function editor(){
  document.body.className=''
+ $('#preview').innerHTML=I('eye')+'Preview'
  $('#home').replaceChildren()
  if(!location.search.includes('edit'))window.history.pushState({},'', '/?edit')
  window.scrollTo({top:0,behavior:'instant'})
 }
 function landing(){
  document.body.className='landing'
- home({brand:$('header .brand').innerHTML,user:{...user,draft:hasDraft},render:(style,i)=>example(style,i).replace(/ id="[^"]*"/g,'')})
+ home({brand:$('header .brand').innerHTML,hasDraft,render:(style,i)=>example(style,i).replace(/ id="[^"]*"/g,'')})
 }
 function applyStyle(i){
  const {layout,font,theme}=styles[i]
@@ -231,7 +225,7 @@ function begin(i){
  modal('Create your portfolio',`<div class="reviewStyle">${mini(chosen,i)}${chosen.title}<input type="hidden" name="design" value="${i}">${btn('close','','Change')}</div>`+input('name','Full name','text','','placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
  createProfile(data)
  applyStyle(+data.design)
- editor();update();dialog.close()
+ editor();update(true,true);dialog.close()
  })
  fitMiniatures(dialog)
 }
@@ -246,12 +240,11 @@ function writeBio(){
 }
 function createProfile({name,role,email,degree,school}){
  if(!name.trim()||!role.trim())throw Error('Add your name and professional title.')
- p={...sample,name:name.trim(),role:role.trim(),email,degree,school,year:'',title:name+' — '+role,photo:'',location:'',skills:[],projects:[],experience:[],autoBio:true}
+ p={...sample,layout:p?.layout||sample.layout,font:p?.font||sample.font,theme:p?.theme||sample.theme,radius:p?.radius??sample.radius,name:name.trim(),role:role.trim(),email:(email||'').trim(),degree:(degree||'').trim(),school:(school||'').trim(),year:'',title:name.trim()+' — '+role.trim(),photo:'',location:'',skills:[],projects:[],experience:[],autoBio:true}
  p.bio=writeBio()
  tab='Content';section='Skills';frame.scrollTop=0;$('#fields').scrollTop=0
 }
 function historyButtons(){
- if(!user.email)$('#account').textContent=p.name.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()||'Me'
  $('#history').innerHTML=btn('undo','undo','','','Undo')+btn('redo','redo','','','Redo')
  $('#history').firstChild.disabled=!past.length
  $('#history').lastChild.disabled=!future.length
@@ -260,13 +253,15 @@ function historyButtons(){
 function save(){
  clearTimeout(timer)
  const n=revision,draft=JSON.parse(JSON.stringify(p))
- pending=pending.catch(()=>{}).then(()=>user.browserOnly?browserDraft(draft):api('save',draft))
- pending.then(()=>{if(n===revision){dirty=false;$('#saved').innerHTML=user.browserOnly?'On this device':I('cloud')+'Saved'}},e=>{$('#saved').textContent='Unsaved';toast(e.message)})
+ pending=pending.catch(()=>{}).then(()=>browserDraft(draft))
+ pending.then(()=>{if(n===revision){dirty=false;$('#saved').innerHTML='On this device'}},e=>{$('#saved').textContent='Unsaved';toast(e.message)})
  return pending
 }
-function update(render=true){
+function update(render=true,immediate=false){
  if(p.autoBio)p.bio=writeBio()
- hasDraft=true;dirty=true;revision++;clearTimeout(timer);timer=setTimeout(save,450)
+ hasDraft=true;dirty=true;revision++;clearTimeout(timer)
+ if(immediate)save()
+ else timer=setTimeout(save,450)
  $('#saved').textContent='Saving…'
  historyButtons();site();if(render)panel()
 }
@@ -285,7 +280,7 @@ function fields(s){
  const options=[...new Set([...(Object.hasOwn(tracks,p.role)?tracks[p.role]:[]),...Object.values(tracks).flat()])]
  return `<p>Select your areas of expertise or add a custom skill.</p><div class="chips">${skills().map(x=>skillButton(x,true)).join('')}</div><div class="custom"><input aria-label="Custom skill" placeholder="Add another skill" id="custom">${btn('custom','plus','','outline','Add skill')}</div>Suggested skills<div class="chips">${options.filter(x=>!skills().includes(x)).map(x=>skillButton(x,false)).join('')}</div>`
  }
- if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+(validPDF(p.cv)?btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
+ if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
  if(s==='Career')return listFields('experience')+'<h4>Education</h4>'+field('degree','Degree or course','Your qualification')+field('school','School or institution','Your institution')+field('year','Year or dates','2024 – 2026')+listFields('studies')
  if(s==='Services')return '<p>Describe what you offer and link to a booking page or work sample.</p>'+listFields('services')+listFields('testimonials')
  if(s==='Highlights')return listFields('certifications')+listFields('awards')+listFields('publications')+listFields('languages')
@@ -302,20 +297,21 @@ function panel(){
  $('#tabs').innerHTML=names.map((t,i)=>btn((i<steps.length?'open:':'tab:')+t,t.toLowerCase(),t,t===current?'active':'')).join('')
  const choices=(k,items)=>`<div class="choices">${items.map(x=>btn('choose:'+k+':'+x,'',x,p[k]===x?'active outline':'outline')).join('')}</div>`
  const heading=`<div class="stepHeading"><h2>${current==='Profile'?'Your profile':current}</h2>${pos>=0?`<span>Step ${pos+1} of ${steps.length}</span>`:''}</div>${pos>=0?`<div class="progress">${steps.map((_,i)=>`<b class="${i<=pos?'done':''}"></b>`).join('')}</div>`:''}`
- $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Template'+templateOptions()+'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`:field('title','Website title')+btn('publish','globe',user.browserOnly?'Sharing options':user.slug?'Manage publication':'Publish website','outline')+btn('account','profile',user.browserOnly?'Browser storage':'Account settings','outline')+btn('generate','spark','Start a new portfolio','outline')}</div>`
+ $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Template'+templateOptions()+'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`:field('title','Website title')+'<p>Drafts, photos and PDFs are saved in this browser. Clearing site data removes your draft. Download a copy before you leave a shared device.</p>'+btn('download','download','Download website','outline')+btn('generate','spark','Start a new portfolio','outline')+(hasDraft?btn('clear','trash','Clear saved draft','outline'):'')}</div>`
  if(current==='Design')fitMiniatures($('#fields'))
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>=0&&pos<steps.length-1?btn('open:'+steps[pos+1],'next','Next: '+steps[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
 async function download(){
+ if(dirty)save().catch(()=>{})
  const clone=$('#frame article').cloneNode(true)
  const embed=async path=>{
- const blob=await (await fetch(path)).blob()
- return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
+  const blob=await (await fetch(path)).blob()
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
  }
  const style=await (await fetch('/style.css')).text()
- const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('/code.jpg',p.layout!=='Code'?'':await embed('/code.jpg'))
+ const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('url(/code.jpg)',p.layout!=='Code'?'none':'url('+await embed('/code.jpg')+')')
  for(const img of clone.querySelectorAll('img'))if(!img.src.startsWith('data:'))img.src=await embed(img.src)
- const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(p.title)}</title><style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main></body></html>`
+ const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(p.title||p.name||'Portfolio')}</title><style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main></body></html>`
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='portfolio.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
@@ -332,30 +328,12 @@ function modal(title,body,submit,fn){
  try{form.querySelector('.primary').disabled=true;await fn(Object.fromEntries(new FormData(form)))}
  catch(err){form.querySelector('.primary').disabled=false;$('#error').textContent=err.message}
  }
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
 }
 const input=(name,label,type='text',value='',extra='')=>`<label>${label}<input required name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`
-function publication(){
- const slug=user.slug||p.name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,48)
- const address=location.origin+'/p/'
- const suggestions=[
- [!p.name.trim(),'Profile','Add your name'],
- [!skills().length,'Skills','Select your skills'],
- [!p.projects.some(x=>x.title.trim()),'Projects','Show your work'],
- [p.email==='maya@example.com'||!(p.email||url(p.github)||url(p.linkedin)),'Links','Add your contact details']
- ].filter(([show])=>show)
- const review=suggestions.length?'<div class="checklist"><p>Before you share</p>'+suggestions.map(([,step,label])=>btn('review:'+step,step.toLowerCase(),label+I('next',15),'',label)).join('')+'</div>':''
- modal('Publish website',review+btn('download','download','Download website','outline')+(user.slug?`<a href="/p/${esc(user.slug)}" target="_blank">View published site ↗</a>`+btn('copy','links','Copy link','outline')+btn('unpublish','globe','Unpublish','outline'):'')+
- input('slug',address,'text',slug,'pattern="[a-z0-9][a-z0-9\\-]{1,47}"')+
- '<p>Use 2–48 lowercase letters, numbers or hyphens. Anyone who can reach this server can view the published page.'+(!user.email?' Create an account to keep access across devices.':'')+'</p>',user.slug?'Publish changes':'Publish website',async({slug})=>{
- await save();await api('publish',{slug,draft:p});user.slug=slug;panel()
- modal('Your site is published',`<a target="_blank" href="/p/${slug}">${address}${slug} ↗</a>`+btn('copy','links','Copy link','primary'))
- })
-}
 async function act(action){
  const [a,k,index]=action.split(':')
  switch(a){
- case 'review':dialog.close();if(document.body.classList.contains('preview'))await act('preview');await act('open:'+k);break
  case 'home':window.history.pushState({},'', '/');landing();break
  case 'nav':$('.top').classList.toggle('show');break
  case 'begin':if(!hasDraft){$('.noResults button').click();$('#templates').scrollIntoView();$('.find input').focus({preventScroll:true})}else begin();break
@@ -388,51 +366,38 @@ async function act(action){
  case 'pdf':chooseCV();break
  case 'add':record();p[k]??=[];p[k].push({title:'',detail:''});update();[...document.querySelectorAll('.entry input')].findLast(x=>x.dataset.field?.startsWith(k+'.')&&x.dataset.field.endsWith('title')).focus();break
  case 'delete':record();p[k].splice(+index,1);update();break
- case 'remove':case 'choose':record();set(k,index||'');update();break
+ case 'remove':record();set(k,'');update(true,true);break
+ case 'choose':record();set(k,index||'');update();break
  case 'upload':{
- const file=document.createElement('input');file.type='file';file.accept='image/*'
- file.onchange=async()=>{
- try{
- const img=await createImageBitmap(file.files[0])
- const c=document.createElement('canvas'),ratio=Math.min(1,1300/Math.max(img.width,img.height))
- c.width=img.width*ratio;c.height=img.height*ratio
- c.getContext('2d').drawImage(img,0,0,c.width,c.height)
- img.close();record();set(k,c.toDataURL('image/jpeg',.84));update()
- }catch{toast('Choose a supported image file.')}
- };file.click();break}
- case 'menu':modal('Portfolio settings',input('title','Website title','text',p.title)+btn('generate','spark','Generate portfolio','outline'),'Rename',({title})=>{record();p.title=title;update();dialog.close()});break
+  const file=document.createElement('input');file.type='file';file.accept='image/*'
+  file.onchange=async()=>{
+   try{
+    const img=await createImageBitmap(file.files[0])
+    const c=document.createElement('canvas'),ratio=Math.min(1,1300/Math.max(img.width,img.height))
+    c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio))
+    const ctx=c.getContext('2d')
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height)
+    ctx.drawImage(img,0,0,c.width,c.height)
+    img.close();record();set(k,c.toDataURL('image/jpeg',.84));update(true,true)
+   }catch{toast('Choose a supported image file.')}
+  };file.click();break}
+ case 'menu':modal('Portfolio settings',input('title','Website title','text',p.title)+btn('generate','spark','Start a new portfolio','outline'),'Rename',({title})=>{record();p.title=title;update(true,true);dialog.close()});break
  case 'generate':modal('Start your portfolio','<p>Replace the current draft with your own details. You can undo this step.</p>'+input('name','Full name')+input('role','Professional title','text','','list="roles" placeholder="Frontend Developer"')+roleList()+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Create portfolio',({name,role,degree,school,email})=>{
- record();createProfile({name,role,degree,school,email});update();dialog.close();
+  record();createProfile({name,role,degree,school,email});update(true,true);dialog.close();
  });break
- case 'publish':if(user.browserOnly)return act('account');publication();break
- case 'unpublish':await api('unpublish');user.slug=null;dialog.close();panel();toast('Website unpublished');break
- case 'copy':await navigator.clipboard.writeText(location.origin+'/p/'+user.slug);dialog.close();toast('Link copied');break
+ case 'clear':modal('Clear saved draft','<p>Remove your saved draft, photos and CV from this browser? Download a copy first if you want to keep it.</p>','Clear draft',async()=>{
+  clearTimeout(timer);revision++;pending=pending.catch(()=>{}).then(()=>browserDraft(null));await pending;past=[];future=[];p=structuredClone(sample);hasDraft=false;dirty=false;$('#saved').textContent='Sample';tab='Content';section='Profile';historyButtons();panel();site();dialog.close();toast('Saved draft cleared')
+ });break
  case 'close':dialog.close();break
- case 'account':case 'login':{
- if(user.browserOnly){
-  modal('Saved on this device','<p>Drafts stay in this browser. Clearing site data deletes your draft. Download your website to keep a copy or upload it to a web host.</p><p>Sign-in and hosted publishing require an online database.</p>'+btn('download','download','Download website','primary'))
-  break
- }
- if(user.email){modal('Account',`<p>${esc(user.email)}</p>`+btn('logout','profile','Sign out','outline'));break}
- const login=a==='login'
- modal(login?'Sign in':'Create account',`<p>${login?'Signing in replaces this guest session with your saved portfolio.':'Keep this portfolio and access it from other devices. Guest access expires after 30 days.'}</p>`+input('email','Email','email')+input('password','Password (8+ characters)','password','','minlength="8"')+btn(login?'account':'login','',login?'Create account':'Already registered? Sign in'),login?'Sign in':'Create account',async data=>{if(dirty)await save();await api(login?'login':'register',data);location.assign('/?edit')});break}
- case 'logout':if(dirty)await save();await api('logout');location.assign('/')
  }
 }
 async function start(){
- if(live){document.body.className='live';p=await api('site/'+location.pathname.slice(3));site();return}
- user=await api('load').catch(()=>({browserOnly:true}))
- if(user.browserOnly){
-  user.draft=await browserDraft().catch(e=>{toast(e.message);return null})
-
- }
- p=user.draft||structuredClone(sample);p.layout??='Code'
- $('#saved').innerHTML=user.browserOnly?'On this device':I('cloud')+'Saved'
+ const draft=await browserDraft().catch(e=>{toast(e.message);return null})
+ p=draft||structuredClone(sample);p.layout??='Code'
+ $('#saved').textContent=draft?'On this device':'Sample'
  $('#preview').innerHTML=I('eye')+'Preview'
- $('#publish').innerHTML=user.browserOnly?'Download'+I('download',16):'Publish'+I('arrow',16)
- if(user.browserOnly)$('#publish').dataset.act='download'
- if(user.email)$('#account').textContent=user.email[0].toUpperCase()
- hasDraft=!!user.draft
+ $('#download').innerHTML='Download'+I('download',16)
+ hasDraft=!!draft
  const brand=$('header .brand')
  brand.dataset.act='home';brand.tabIndex=0;brand.role='link'
  brand.onkeydown=e=>{if(e.key==='Enter')act('home')}
@@ -440,16 +405,17 @@ async function start(){
  if(location.search.includes('edit'))editor();else landing()
  window.addEventListener('popstate',()=>{if(location.search.includes('edit'))editor();else if(!document.body.classList.contains('landing'))landing()})
  document.addEventListener('click',e=>{
- const b=e.target.closest('[data-act]');if(b)act(b.dataset.act).catch(err=>toast(err.message))
+  const b=e.target.closest('[data-act]');if(b)act(b.dataset.act).catch(err=>toast(err.message))
  })
  document.addEventListener('input',e=>{
- const el=e.target,key=el.dataset.field;if(!key)return
- if(!el.dataset.edited||el.type==='checkbox')record()
- if(key==='bio')p.autoBio=false
- el.dataset.edited='yes';set(key,el.type==='checkbox'?el.checked:el.value);update(false)
- if(p.autoBio&&key!=='bio'&&$('[data-field=bio]'))$('[data-field=bio]').value=p.bio
+  const el=e.target,key=el.dataset.field;if(!key)return
+  if(!el.dataset.edited||el.type==='checkbox')record()
+  if(key==='bio')p.autoBio=false
+  el.dataset.edited='yes';set(key,el.type==='checkbox'?el.checked:el.value);update(false)
+  if(p.autoBio&&key!=='bio'&&$('[data-field=bio]'))$('[data-field=bio]').value=p.bio
  })
  document.addEventListener('focusout',e=>{if(e.target.dataset)delete e.target.dataset.edited})
+ window.addEventListener('pagehide',()=>{if(dirty)save().catch(()=>{})})
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='custom')act('custom');if(e.key==='Escape'&&!dialog.open&&document.body.classList.contains('preview'))act('preview')})
 }
