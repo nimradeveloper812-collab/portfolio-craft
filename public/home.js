@@ -21,7 +21,7 @@ export const styles=[
  ['Lab','Research','Data & AI','Academic publications'],
  ['Poster','Poster','Creative','Art direction']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
-const order=[9,1,10,11,5,12,3,13,14,15,6,16,17,0,7,18,2,19,8,4]
+const order=[0,1,9,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
 let category='All templates', term=''
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()
@@ -35,7 +35,8 @@ export function visibleStyles(){
 function filter(){
  const active=visibleStyles()
  document.querySelectorAll('.card').forEach(el=>el.hidden=!active.includes(+el.dataset.index))
- document.querySelectorAll('.categories button').forEach((el,i)=>el.setAttribute('aria-pressed',categories[i]===category))
+ document.querySelectorAll('.categories button,.savedList').forEach(el=>el.setAttribute('aria-pressed',categories[+el.dataset.group]===category))
+ $('.savedList b').textContent=saved.size||''
  $('.noResults').hidden=!!active.length
  $('.noResults p').textContent=category==='Saved'&&!saved.size?'Tap the heart on a template to save it here.':'No templates match this search.'
  $('.resultCount').textContent=active.length+(active.length===1?' template':' templates')
@@ -58,8 +59,8 @@ const previews=new ResizeObserver(entries=>entries.forEach(({target,contentRect}
 }))
 export function home({brand,hasDraft,render}){
  const root=$('#home')
- const start=hasDraft?'Continue editing':'Choose template'
- const create=hasDraft?'Continue editing':'Choose a template'
+ const start=hasDraft?'Continue editing':'Start building'
+ const create=hasDraft?'Continue editing':'Start building'
  const cards=order.map(i=>{
  const style=styles[i]
  return `<div class="card" data-index="${i}">
@@ -71,13 +72,13 @@ export function home({brand,hasDraft,render}){
  root.innerHTML=`<div class="top"><div class="wrap">
  <a class="brand" href="#top">${brand}</a>
  <nav><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
- <div class="join">${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
+ <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
  <section class="collection" id="top"><div class="wrap" id="templates">
- <div class="pitch"><div><h1>Portfolio templates</h1>
- <p>Choose a design, add your details and download your website. No sign-up required.</p></div>
- <label class="find">${I('search')}<input type="search" placeholder="Search templates" aria-label="Search templates"></label></div>
- <div class="filterRow"><div class="categories">${categories.map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):i===6?I('heart',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span></div>
+ <div class="pitch"><h1>Portfolio <span>templates<svg aria-hidden="true" viewBox="0 0 260 14" preserveAspectRatio="none"><path fill="currentColor" d="M0 12 Q95 -8 247 5 Q265 7 254 10 Q115 4 5 14Z"/></svg></span></h1>
+ <p>Choose a design, add your work and download your website. No coding or sign-up required.</p></div>
+ <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
+ <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
  <div class="noResults" hidden><p></p><button data-group="0" class="outline">Show all templates</button></div>
  </div></section>
@@ -91,6 +92,7 @@ export function home({brand,hasDraft,render}){
  <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>`
  root.querySelectorAll('.mini').forEach(node=>previews.observe(node))
  const search=$('.find input')
+ search.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();term=search.value='';filter();search.blur()}}
  search.value=term
  search.oninput=()=>{term=search.value;filter()}
  filter()
@@ -99,7 +101,11 @@ export function home({brand,hasDraft,render}){
  const group=e.target.closest('[data-group]'),fav=e.target.closest('[data-favorite]')
  if(group){
  category=categories[+group.dataset.group]
- if(group.closest('.noResults'))term=search.value=''
+ if(group.matches('.savedList')){
+ if(group.getAttribute('aria-pressed')==='true')category=categories[0]
+ $('.filterRow').scrollIntoView({block:'start'})
+ }
+ if(group.closest('.noResults')||group.matches('.savedList'))term=search.value=''
  filter()
  }
  if(fav){

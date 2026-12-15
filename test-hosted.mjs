@@ -22,6 +22,8 @@ try{
  assert.equal(await page.locator('.card').count(),20)
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
  await page.click('.card [data-act="use:9"]')
+ await page.waitForSelector('dialog.setup select[name=design]')
+ assert.equal(await page.inputValue('dialog.setup select'),'9')
  await page.fill('dialog [name=name]','Preview Test')
  await page.fill('dialog [name=role]','Architect')
  await page.click('dialog .primary')

@@ -220,13 +220,20 @@ function begin(i){
  if(i!=null){record();applyStyle(i);tab='Design';update()}
  return
  }
- if(i==null){$('#templates').scrollIntoView();$('.find input').focus({preventScroll:true});return}
+ i ??= visibleStyles()[0] ?? 0
  const chosen=styles[i]
- modal('Create your portfolio',`<div class="reviewStyle">${mini(chosen,i)}${chosen.title}<input type="hidden" name="design" value="${i}">${btn('close','','Change')}</div>`+input('name','Full name','text','','placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
+ modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i)}</div><label>Template<select name="design">${styles.map((style,j)=>`<option value="${j}" ${i===j?'selected':''}>${style.title} · ${style.category}</option>`).join('')}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text','','placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
  createProfile(data)
  applyStyle(+data.design)
  editor();update(true,true);dialog.close()
  })
+ dialog.className='setup'
+ const selector=dialog.querySelector('select')
+ selector.onchange=()=>{
+ const index=+selector.value
+ dialog.querySelector('.sampleFrame').innerHTML=mini(styles[index],index)
+ fitMiniatures(dialog)
+ }
  fitMiniatures(dialog)
 }
 function writeBio(){
@@ -297,7 +304,7 @@ function panel(){
  $('#tabs').innerHTML=names.map((t,i)=>btn((i<steps.length?'open:':'tab:')+t,t.toLowerCase(),t,t===current?'active':'')).join('')
  const choices=(k,items)=>`<div class="choices">${items.map(x=>btn('choose:'+k+':'+x,'',x,p[k]===x?'active outline':'outline')).join('')}</div>`
  const heading=`<div class="stepHeading"><h2>${current==='Profile'?'Your profile':current}</h2>${pos>=0?`<span>Step ${pos+1} of ${steps.length}</span>`:''}</div>${pos>=0?`<div class="progress">${steps.map((_,i)=>`<b class="${i<=pos?'done':''}"></b>`).join('')}</div>`:''}`
- $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Template'+templateOptions()+'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`:field('title','Website title')+'<p>Drafts, photos and PDFs are saved in this browser. Clearing site data removes your draft. Download a copy before you leave a shared device.</p>'+btn('download','download','Download website','outline')+btn('generate','spark','Start a new portfolio','outline')+(hasDraft?btn('clear','trash','Clear saved draft','outline'):'')}</div>`
+ $('#fields').innerHTML=`<div class="fields options">${heading}${pos>=0?fields(current):tab==='Design'?'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`+'Templates'+templateOptions():field('title','Website title')+'<p>Drafts, photos and PDFs are saved in this browser. Clearing site data removes your draft. Download a copy before you leave a shared device.</p>'+btn('download','download','Download website','outline')+btn('generate','spark','Start a new portfolio','outline')+(hasDraft?btn('clear','trash','Clear saved draft','outline'):'')}</div>`
  if(current==='Design')fitMiniatures($('#fields'))
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>=0&&pos<steps.length-1?btn('open:'+steps[pos+1],'next','Next: '+steps[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
@@ -336,7 +343,7 @@ async function act(action){
  switch(a){
  case 'home':window.history.pushState({},'', '/');landing();break
  case 'nav':$('.top').classList.toggle('show');break
- case 'begin':if(!hasDraft){$('.noResults button').click();$('#templates').scrollIntoView();$('.find input').focus({preventScroll:true})}else begin();break
+ case 'begin':begin();break
  case 'look':look(+k);break
  case 'screen':dialog.querySelector('.lookpage').classList.toggle('small',k==='mobile');dialog.querySelectorAll('[data-act^="screen:"]').forEach(el=>el.classList.toggle('selected',el.dataset.act===action));break
  case 'use':dialog.close();begin(+k);break
@@ -417,7 +424,13 @@ async function start(){
  document.addEventListener('focusout',e=>{if(e.target.dataset)delete e.target.dataset.edited})
  window.addEventListener('pagehide',()=>{if(dirty)save().catch(()=>{})})
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
- document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='custom')act('custom');if(e.key==='Escape'&&!dialog.open&&document.body.classList.contains('preview'))act('preview')})
+ document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialog.open&&document.body.classList.contains('landing')&&!e.target.matches('input,textarea')){
+ e.preventDefault()
+ $('.find input').focus()
+ return
+ }
+ if(e.key==='Enter'&&e.target.id==='custom')act('custom');if(e.key==='Escape'&&!dialog.open&&document.body.classList.contains('preview'))act('preview')})
 }
 start().catch(e=>{
  document.body.className='live'
