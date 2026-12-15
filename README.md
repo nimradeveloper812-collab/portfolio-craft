@@ -1,6 +1,6 @@
 # portfolio-craft
 
-Devfolio is a no-code portfolio builder with 20 customizable templates, live previews, automatic bio generation and standalone HTML export — with no sign-up, login or database required.
+Devfolio is a no-code portfolio builder with 25 customizable templates, live previews, automatic bio generation and standalone HTML export — with no sign-up, login or database required.
 
 ## Getting started
 
@@ -8,7 +8,7 @@ Start in the template gallery. Filter by Developer, Creative, Data & AI, Busines
 
 Use Node.js 20+ (tested on Node.js 24). Run `npm start` from this folder and visit http://127.0.0.1:3000. The static server serves `public/index.html`, fonts and sample images locally.
 
-If you open the sample editor directly, select **Start with my details** to replace the example with your own portfolio. Enter your career path and degree, select skills, add projects and education, then enter your links. **Generate bio** writes a short introduction from those fields using a local template. **Design** lets you switch between 20 layouts without re-entering content. Profile supports custom cover images in Forma, Petal, Contact Sheet, Horizon, Flux and Poster. **Download** saves a standalone HTML file (`portfolio.html`) with embedded images, CV PDF and fonts.
+If you open the sample editor directly, select **Start with my details** to replace the example with your own portfolio. Enter your career path and degree, select skills, add projects and education, then enter your links. **Generate bio** writes a short introduction from those fields using a local template. **Design** lets you switch between 25 layouts without re-entering content. Profile supports custom cover images in Forma, Petal, Contact Sheet, Horizon, Flux, Poster, Pocket and Vista. **Download** saves a standalone HTML file (`portfolio.html`) with embedded images, CV PDF and fonts.
 
 ## Browser storage
 

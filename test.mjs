@@ -20,8 +20,9 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('.catalog img')].every(im=>im.complete))
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
  await page.screenshot({path:'landing.png'})
+ await page.screenshot({path:'catalog.png',fullPage:true,clip:{x:40,y:690,width:1290,height:730}})
  await page.locator('.collection').screenshot({path:'gallery.png'})
- assert.equal(await page.locator('.card:visible').count(),20)
+ assert.equal(await page.locator('.card:visible').count(),25)
  await page.keyboard.press('/')
  assert.ok(await page.locator('.find input').evaluate(el=>el===document.activeElement))
  await page.keyboard.press('Escape')
@@ -37,11 +38,11 @@ try{
  await page.screenshot({path:'welcome.png'})
  await page.click('.top [data-act=begin]')
  await page.waitForSelector('dialog.setup')
- assert.equal(await page.locator('select[name=design] option').count(),20)
+ assert.equal(await page.locator('select[name=design] option').count(),25)
  assert.ok(await page.locator('dialog.setup').evaluate(el=>el.scrollWidth<=el.clientWidth))
  await page.click('dialog [data-act=close]')
  await page.setViewportSize({width:1366,height:860})
- for(let i=0;i<20;i++){
+ for(let i=0;i<25;i++){
   await page.click('[data-act="look:'+i+'"]')
   await page.click('[data-act="screen:mobile"]')
   assert.ok(await page.locator('.lookpage').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Mobile overflow in template '+i)
@@ -95,7 +96,7 @@ try{
  await page.click('header .brand')
  await page.click('.card [data-act="use:5"]')
  await page.waitForSelector('#frame article.bentoMode')
- for(let i=0;i<20;i++){
+ for(let i=0;i<25;i++){
   await page.click('[data-act="style:'+i+'"]')
   assert.equal(await page.textContent('#frame h1 b'),'Nimra Khan')
   assert.equal(await page.textContent('#frame .project h4'),'Class survey')
@@ -105,10 +106,21 @@ try{
    assert.ok(content.includes('Example '+key),i+' missing '+key)
   }
   assert.match(content,/Download CV/)
+  if(i>=20){
+   const pendingDownload=page.waitForEvent('download')
+   await page.click('#download')
+   const stream=await (await pendingDownload).createReadStream()
+   const chunks=[]
+   for await(const chunk of stream)chunks.push(chunk)
+   const html=Buffer.concat(chunks).toString()
+   assert.ok(html.includes(['orbitMode','pocketMode','signalMode','columnMode','vistaMode'][i-20]+'" style='))
+   assert.ok(html.includes('Class survey')&&html.includes('data:application/pdf;base64,'))
+   assert.doesNotMatch(html,/<img[^>]+src="\//)
+  }
  }
  await page.waitForSelector('#saved:text("On this device")')
  await page.reload()
- await page.waitForSelector('#frame article.posterMode')
+ await page.waitForSelector('#frame article.vistaMode')
  assert.equal(await page.textContent('#frame h1 b'),'Nimra Khan')
  assert.ok((await page.getAttribute('#frame .sitebar img','src'))?.startsWith('data:image/jpeg;base64,'))
  assert.ok((await page.getAttribute('#frame a[download="CV.pdf"]','href'))?.startsWith('data:application/pdf;base64,'))

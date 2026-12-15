@@ -419,3 +419,69 @@ article section,footer{padding-block:21px}
  .directory .monogram{width:21cqw;height:21cqw}
 }
 
+/* Orbit */
+.orbitMode .proHead{background:radial-gradient(circle at 76% 55%,#173f57,transparent 32%),#080f20;color:#f4fbff;--button:#68f3d8;--label:#061f27}
+.orbitMode .proSplit{padding:3cqw 0}
+.orbitMode .hero h2{color:#68f3d8;font-family:monospace;font-size:1.35em}
+.orbital{width:36cqw;aspect-ratio:1;position:relative;display:grid;place-items:center}
+.orbital i{position:absolute;width:100%;height:45%;border:1.5px solid #71ffe3ab;border-radius:50%;transform:rotate(18deg)}
+.orbital i:nth-child(2){transform:rotate(78deg)}
+.orbital i:nth-child(3){transform:rotate(138deg)}
+.orbital i:before{content:"";position:absolute;left:10%;top:14%;width:1.6cqw;aspect-ratio:1;background:#86fff1;border-radius:50%;box-shadow:0 0 2cqw #65ffed}
+.orbital :is(.profilePic,.monogram){position:relative;background:linear-gradient(145deg,#84ffe9,#439af9);color:#101c35;box-shadow:0 0 4cqw #3eefff52}
+/* Pocket */
+.pocketMode .proHead{background:#ffebe1;color:#3c1712;--button:#ac3219}
+.pocketMode .proSplit{background:radial-gradient(circle at 21% 54%,#ff9467 0 18cqw,transparent 18.1cqw);gap:10cqw;padding:4cqw 0}
+.handset{width:22cqw;flex:none;margin-left:8cqw;position:relative;border:.85cqw solid #281e20;border-radius:3.4cqw;overflow:hidden;transform:rotate(-9deg);box-shadow:1cqw 2cqw 3cqw #69271a40}
+.handset:after{content:"";position:absolute;top:1cqw;left:33%;width:34%;height:1.7cqw;background:#1b1516;border-radius:2cqw}
+.handset .art{width:100%;aspect-ratio:.55;display:block;object-fit:cover}
+.pocketMode .actions a{border-radius:50px}
+.pocketMode h1{font-weight:850;font-size:6.6cqw}
+/* Signal */
+.signalMode .proHead{background:#e3f8ee;color:#063936;--button:#056452;position:relative}
+.signalMode .sitebar{position:relative;z-index:2;background:inherit;box-shadow:0 0 0 8cqw #e3f8ee;clip-path:inset(0 -8cqw)}
+.signalMode .hero{position:relative;z-index:1;padding:6cqw 0 7cqw}
+.signalMode .hero>div{max-width:54%}
+.signalMode h1{font-size:7cqw;font-weight:550}
+.signalMode .hero h2{font-family:monospace;font-size:1.25em;text-transform:uppercase;letter-spacing:.08em}
+.frequency{position:absolute;right:-15%;width:90%;height:auto;top:65%;transform:translateY(-50%) rotate(-38deg);color:#00836c;mask-image:linear-gradient(90deg,transparent 24%,black 46%)}
+.signalMode .project{border-top:3px solid #1aab92;padding-top:1em}
+/* Column */
+.columnMode .dossier{display:grid;grid-template-columns:32% minmax(0,1fr);gap:5cqw;padding:3cqw 0}
+.dossier>div:first-child{padding:3cqw;background:#233568;color:#fff;--faint:#e0e9ff;--soft:#ffffff10;--border:#ffffff40;border-radius:1.4cqw}
+.dossier :is(.profilePic,.monogram){width:100%;border-radius:1cqw;aspect-ratio:1.16}
+.dossier section{padding-inline:0}
+.dossier h3{font-size:1.25em}
+.dossier .hero{padding:1cqw 0 3cqw;border-bottom:1px solid var(--border);--button:#324991}
+.dossier .stack span{padding:.45em .7em}
+.dossier .actions{font-size:.9em}
+/* Vista */
+.vistaMode .panorama{position:relative;margin-top:2cqw}
+.panorama .art{width:100%;height:18cqw;object-fit:cover;display:block;border-radius:var(--radius)}
+.panorama :is(.profilePic,.monogram){position:absolute;bottom:-5cqw;left:3cqw;width:13cqw;border:.55cqw solid var(--paper)}
+.vistaMode .hero{padding:7cqw 3cqw 4cqw;--button:var(--ink);--label:var(--paper)}
+.vistaMode h1{font-weight:400;font-size:6cqw}
+.vistaMode .hero h2{font-style:italic}
+.vistaMode .actions a{border-radius:0}
+@container(min-width:681px){
+ .vistaMode .hero>div{display:grid;grid-template-columns:1fr 1fr;column-gap:3cqw}
+ .vistaMode .hero :is(small,h1,h2){grid-column:1}
+ .vistaMode .hero p{grid-column:2;grid-row:1/3;align-self:center}
+ .vistaMode .actions{grid-column:2;grid-row:3;margin-top:0;font-size:.92em}
+}
+@container(max-width:680px){
+ .orbital{width:48cqw;align-self:center;order:-1}
+ .orbital :is(.profilePic,.monogram){width:20cqw;font-size:7cqw}
+ .pocketMode .proSplit{background:radial-gradient(circle at 50% 24cqw,#ff9467 19cqw,transparent 19.2cqw)}
+ .handset{margin:auto}
+ .signalMode .hero>div{max-width:100%}
+ .signalMode .hero{padding-bottom:26cqw}
+ .frequency{width:115%;right:-5%;top:auto;bottom:-10cqw;transform:none}
+ .columnMode .dossier{display:flex;flex-direction:column;gap:15px}
+ .dossier>div:first-child{order:2;padding:6cqw}
+ .dossier :is(.profilePic,.monogram){width:28cqw}
+ .panorama .art{height:32cqw}
+ .panorama :is(.profilePic,.monogram){width:21cqw}
+ .vistaMode .hero{padding-top:10cqw}
+}
+

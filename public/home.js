@@ -19,9 +19,14 @@ export const styles=[
  ['Pulse','Pulse','Business','Fitness & wellness','Dark'],
  ['Brief','Chambers','Business','Legal & advisory','Light','Classic'],
  ['Lab','Research','Data & AI','Academic publications'],
- ['Poster','Poster','Creative','Art direction']
+ ['Poster','Poster','Creative','Art direction'],
+ ['Orbit','Orbit','Developer','Cloud engineering','Dark'],
+ ['Pocket','Pocket','Creative','Mobile app design'],
+ ['Signal','Signal','Data & AI','Data science'],
+ ['Column','Column','Business','Product management'],
+ ['Vista','Vista','Minimal','UX research','Light','Classic']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
-const order=[0,1,9,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
+const order=[0,1,9,20,21,22,23,24,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
 let category='All templates', term=''
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()

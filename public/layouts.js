@@ -6,6 +6,14 @@ export function professionalLayout(kind,parts){
  const end='</div>'
  const details=work+skills+career+education+highlights+contact
  switch(kind){
+ case 'Orbit':return top+`<div class="proSplit">${heading}<div class="orbital"><i></i><i></i><i></i>${avatar}</div></div>`+end+skills+work+services+career+highlights+education+contact
+ case 'Pocket':return top+`<div class="proSplit"><div class="handset">${art('wave')}</div>${heading}</div>`+end+work+services+skills+highlights+career+education+contact
+ case 'Signal':{
+ const curves=Array.from({length:22},(_,j)=>`<path d="M-5 ${150-j*4} C140 ${-90+j*12} 190 ${280-j*8} 320 ${77+j*3} S490 ${180-j*13} 610 ${20+j*4}"/>`).join('')
+ return top+heading+`<svg class="frequency" viewBox="0 0 600 185" aria-hidden="true" fill="none" stroke="currentColor">${curves}</svg>`+end+work+skills+highlights+services+education+career+contact
+ }
+ case 'Column':return top+`<div class="dossier"><div>${avatar}${skills}${education}</div><div>${heading}${career}${work}${services}${highlights}</div></div>`+end+contact
+ case 'Vista':return top+`<div class="panorama">${art('horizon')}${avatar}</div>`+heading+end+work+highlights+career+skills+services+education+contact
  case 'Form':return top+heading+art('villa')+end+services+details
  case 'Executive':return top+`<div class="proSplit">${heading}${avatar}</div>`+end+services+career+work+highlights+skills+education+contact
  case 'Petal':return top+`<div class="proSplit">${art('bloom')}${heading}</div>`+end+work+services+highlights+career+skills+education+contact
@@ -30,7 +38,12 @@ export const examples=[
  ['Kai James','Performance Coach','Practical training plans for runners and endurance athletes.','Strength,Mobility,Running','Marathon programme','Team workshops'],
  ['Nadia Shah','Legal Consultant','I advise small businesses on contracts and commercial agreements.','Contracts,Negotiation,Research','Contract review','Founder resources'],
  ['Omar Aziz','Research Fellow','I study how public transport shapes access to education and employment.','Research,Mapping,Statistics','Urban mobility','Open transit data','ali'],
- ['Iris Lane','Art Director','Visual identities and digital campaigns for arts and culture.','Art direction,Motion,Branding','Plastic Forms','City sounds']
+ ['Iris Lane','Art Director','Visual identities and digital campaigns for arts and culture.','Art direction,Motion,Branding','Plastic Forms','City sounds'],
+ ['Sam Rivera','Cloud Engineer','I build reliable cloud infrastructure for teams shipping their first products.','AWS,Terraform,Docker','Deployment toolkit','Service health dashboard'],
+ ['Zoe Lin','Mobile Product Designer','I design mobile experiences that make daily routines a little easier.','Figma,Prototyping,SwiftUI','Wave audio player','Transit planner'],
+ ['Riya Shah','Data Scientist','I use forecasting and statistical models to help cities plan for changing travel patterns.','Python,SQL,Tableau','Transit demand forecast','Bike route analysis'],
+ ['Ali Khan','Product Manager','I work with design and engineering teams to build tools for independent businesses.','Roadmaps,Analytics,User research','Merchant onboarding','Inventory insights','ali'],
+ ['Maya Lee','UX Researcher','I study how people find, compare and book trips across unfamiliar places.','Interviews,Usability testing,Research synthesis','Journey mapping','Travel diary study','maya']
 ]
 export function demoData(i){
  const [name,role,bio,skills,a,b,photo]=examples[i-9]

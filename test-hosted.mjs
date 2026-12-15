@@ -19,7 +19,7 @@ try{
  const response=await page.goto(target||'https://example.test/')
  assert.equal(response.status(),200)
  await page.waitForSelector('.card')
- assert.equal(await page.locator('.card').count(),20)
+ assert.equal(await page.locator('.card').count(),25)
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
  await page.click('.card [data-act="use:9"]')
  await page.waitForSelector('dialog.setup select[name=design]')
