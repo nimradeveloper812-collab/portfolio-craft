@@ -17,7 +17,7 @@ export function professionalLayout(kind,parts){
  case 'Form':return top+heading+art('villa')+end+services+details
  case 'Executive':return top+`<div class="proSplit">${heading}${avatar}</div>`+end+services+career+work+highlights+skills+education+contact
  case 'Petal':return top+`<div class="proSplit">${art('bloom')}${heading}</div>`+end+work+services+highlights+career+skills+education+contact
- case 'Press':return top+`<div class="byline">Portfolio <span>◆</span> Selected work</div>${heading}`+end+work+highlights+services+career+education+skills+contact
+ case 'Press':return top+`<div class="byline">${parts.label('Portfolio')} <span>◆</span> ${parts.label('Selected work')}</div>${heading}`+end+work+highlights+services+career+education+skills+contact
  case 'Lens':return top+heading+`<div class="strip">${pictures}</div>`+end+work+services+career+education+skills+highlights+contact
  case 'Mentor':return top+`<div class="roundel">${avatar}</div>`+heading+end+services+highlights+skills+work+career+education+contact
  case 'Vault':return top+end+`<div class="directory"><div>${avatar}${heading}</div><div>${work}${services}${career}${skills}${education}${highlights}</div></div>`+contact

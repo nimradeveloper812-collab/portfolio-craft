@@ -52,6 +52,9 @@ function heart(i){
 }
 const $=s=>document.querySelector(s)
 const faq=[
+ ['Is everything free?', 'All 25 designs, the editor and both exports are free. External hosting, domains and scheduling services have their own terms.'],
+ ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
+ ['How do I create a PDF résumé?', 'Open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],
  ['Do I need coding experience?', 'No. Enter your details, choose your skills and add your projects. Devfolio builds the page as you type.'],
  ['What if I don’t have work experience?', 'Use a semester project, a class assignment or a personal experiment. Describe the problem, your contribution and the tools you used. Empty sections stay hidden.'],
  ['Can I change my template later?', 'Yes. Open Design in the editor to switch layouts, colors and typography. Your projects, skills and links stay in place.'],
@@ -76,17 +79,27 @@ export function home({brand,hasDraft,render}){
  }).join('')
  root.innerHTML=`<div class="top"><div class="wrap">
  <a class="brand" href="#top">${brand}</a>
- <nav><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+ <nav><a href="#templates">Templates</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
  <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
- <section class="collection" id="top"><div class="wrap" id="templates">
- <div class="pitch"><h1>Portfolio <span>templates<svg aria-hidden="true" viewBox="0 0 260 14" preserveAspectRatio="none"><path fill="currentColor" d="M0 12 Q95 -8 247 5 Q265 7 254 10 Q115 4 5 14Z"/></svg></span></h1>
- <p>Choose a design, add your work and download your website. No coding or sign-up required.</p></div>
- <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
+ <section class="welcome" id="top"><div class="wrap introGrid">
+ <div><div class="kicker">${I('spark',16)} Free no-code portfolio builder</div>
+ <h1>Your work deserves<br>a <em>portfolio.</em></h1>
+ <p>Turn your projects, skills and experience into a personal website and a printable CV. No sign-up required.</p>
+ <div class="introButtons">${cta(start)}<a class="outline" href="#templates">Explore templates ${I('south',16)}</a></div></div>
+ <div class="showcase"><div class="window"><div class="windowBar"><i></i><i></i><i></i><span>Devfolio &nbsp; / &nbsp; Live example</span></div>
+ <button class="showDemo" data-act="demo:0" aria-label="Preview Studio example"><div class="mini" inert><div class="canvas">${render(styles[0],0)}</div></div></button></div>
+ <div class="demoNav">${[0,1,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}">${styles[i].title}</button>`).join('')}</div></div>
+ </div></section>
+ <section class="collection"><div class="wrap" id="templates">
+ <div class="catalogHead"><h2>Portfolio templates</h2><span>25 free designs</span></div>
+  <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
  <div class="noResults" hidden><p></p><button data-group="0" class="outline">Show all templates</button></div>
  </div></section>
+ <section class="wrap info" id="features"><h2>More than a project list</h2>
+ <div class="guide">${[['media','Photo gallery','Show your process with sketches, photos and screenshots.'],['content','Personal blog','Write articles and share how you solved a problem.'],['calendar','Book a call','Invite visitors to schedule time through your calendar link.'],['download','PDF résumé','Create a clean CV from the same details as your website.'],['globe','Languages & domains','Choose English, Urdu, Arabic or German headings and set your public URL.'],['chart','Optional analytics','Connect your own GoatCounter account for visitor-approved page counts.']].map(([icon,title,copy])=>`<div>${I(icon,24)}<h3>${title}</h3><p>${copy}</p></div>`).join('')}</div></section>
  <section id="how" class="wrap info">
  <h2>Build your portfolio in three steps</h2>
  <div class="guide">
@@ -103,6 +116,14 @@ export function home({brand,hasDraft,render}){
  filter()
  root.onclick=e=>{
  if(e.target.closest('a,button:not(.hamb)'))$('.top').classList.remove('show')
+ const demo=e.target.closest('[data-demo]')
+ if(demo){
+ const i=+demo.dataset.demo,preview=$('.showDemo')
+ preview.dataset.act='demo:'+i
+ preview.setAttribute('aria-label','Preview '+styles[i].title+' example')
+ preview.querySelector('.canvas').innerHTML=render(styles[i],i)
+ root.querySelectorAll('[data-demo]').forEach(b=>b.setAttribute('aria-pressed',b===demo))
+ }
  const group=e.target.closest('[data-group]'),fav=e.target.closest('[data-favorite]')
  if(group){
  category=categories[+group.dataset.group]

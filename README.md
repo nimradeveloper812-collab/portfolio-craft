@@ -27,3 +27,11 @@ With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the loc
 Deploy the repository root with the included `vercel.json`, or host the `public/` folder on any static web host. No environment variables, backend functions or database setup are required.
 
 See `prompts.md` for the generated sample assets and `public/font-license.txt` for DM Sans licensing.
+
+## Portfolio tools
+
+- Media adds a gallery and expandable blog posts. A post needs a title and body to appear. Draft posts stay in browser storage.
+- Links accepts a public HTTPS scheduling URL. Your calendar provider handles bookings. Print / Save PDF in Links or Settings opens the browser print dialog for a résumé based on your current details.
+- Settings switches portfolio headings between English, Urdu, Arabic and German. Enter your own translated content. The editor stays in English.
+- To use a custom domain, set your final HTTPS URL in Settings for canonical and sharing metadata. Rename the downloaded file to index.html, upload it to your static host, then connect your domain through the host.
+- Optional page counting requires a GoatCounter site code. The exported page sends a path-only pixel on HTTPS after visitor approval for the session. The provider receives the IP address. Tracking stays off by default, in local files, and with Do Not Track or Global Privacy Control. The owner views counts on GoatCounter. No external scripts are loaded.

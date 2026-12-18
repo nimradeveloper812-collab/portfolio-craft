@@ -26,8 +26,8 @@ aside{flex:none;flex-direction:row;width:clamp(390px,30vw,445px);border-right:1p
 #tabs{width:79px;flex:none;flex-direction:column;padding:18px 7px;gap:6px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none;background:#fbfcfe}
 #tabs button{font-size:11px;gap:6px;color:#58657b;width:100%;min-height:62px;flex-direction:column;letter-spacing:-.02em}
 #tabs button svg{width:21px;height:21px}
-#tabs button:nth-child(8){margin-top:20px;position:relative}
-#tabs button:nth-child(8):before{content:"";position:absolute;width:70%;top:-13px;border-top:1px solid var(--line)}
+#tabs button:nth-child(9){margin-top:20px;position:relative}
+#tabs button:nth-child(9):before{content:"";position:absolute;width:70%;top:-13px;border-top:1px solid var(--line)}
 #tabs .active,.chips .picked,.choices .active{background:var(--pale);color:var(--purple)}
 .inspector{display:flex;flex:1;min-width:0;flex-direction:column}
 #fields,#frame{overflow:auto;scrollbar-width:thin;scrollbar-color:#cbd2df transparent}
@@ -74,7 +74,7 @@ input:checked:before{margin-left:auto}
 #stage{min-width:0;background:#f3f2f7;padding:0 clamp(16px,2vw,46px) 24px}
 #toolbar{height:65px;flex:none;justify-content:space-between;color:#626372;position:relative;font-size:13px;font-weight:500}
 #toolbar span{display:flex;align-items:center;gap:9px}
-em{width:7px;height:7px;border-radius:50%;background:#27b97b;box-shadow:0 0 0 3px #25bf801a}
+article em{width:7px;height:7px;border-radius:50%;background:#27b97b;box-shadow:0 0 0 3px #25bf801a}
 #toolbar div{position:absolute;left:50%;transform:translateX(-50%);gap:2px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:3px;box-shadow:0 1px 3px #00000006}
 #toolbar button{padding:7px 11px;border-radius:7px}
 #toolbar .selected{background:var(--pale);color:var(--purple)}
@@ -484,4 +484,35 @@ article section,footer{padding-block:21px}
  .panorama :is(.profilePic,.monogram){width:21cqw}
  .vistaMode .hero{padding-top:10cqw}
 }
-
+.options select{display:block;font:inherit;color:inherit;background:white;width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.photoGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2em}
+.photoGrid figure{margin:0}.photoGrid img,.post img{display:block;width:100%;border-radius:var(--radius)}
+.photoGrid img{aspect-ratio:4/3;object-fit:cover}.photoGrid figcaption{font-size:.9em;margin-top:.6em}
+.post{border-block-start:1px solid var(--border);padding:1.3em 0;text-align:start}
+.post summary{display:list-item;cursor:pointer;font-size:1.18em;font-weight:600}
+.post summary small{font-size:.7em;color:var(--faint);display:inline;margin-inline-start:1em}
+.post img{max-height:60cqw;object-fit:contain;margin-top:1em}
+.post p{margin-top:1em;max-width:74ch;white-space:pre-wrap;line-height:1.75}
+article[dir=rtl] :is(h1,h2,h3,h4,p,a){letter-spacing:normal;line-height:1.5}
+article[dir=rtl] :is(.termBox,.actions a[href^="mailto:"]){direction:ltr}
+article[dir=rtl].codeMode .banner{background-image:none}
+article[dir=rtl] :is(h1,h2,h3,h4) {word-spacing:normal}
+.post summary{padding:0}
+article[dir=rtl] .hero h1 span{margin-inline-end:.2em}
+article[dir=rtl] :is(.frequency,.sculpture,.wire){transform:scaleX(-1);left:-15%;right:auto}
+article[lang=de] .sitebar nav{gap:1em;flex-wrap:wrap}
+@container(max-width:600px){.photoGrid{grid-template-columns:1fr}.post summary small{display:block;margin:5px 0}}
+#visitPrompt:not([hidden]){position:fixed;bottom:16px;inset-inline:16px;margin:auto;background:white;color:#161520;display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:min(590px,90vw);padding:18px;box-shadow:0 4px 30px #0002;border:1px solid var(--line);border-radius:15px}
+#visitPrompt button{border:1px solid currentColor}
+#printCV{display:none}
+@media print{
+ body:has(#printCV){display:block;height:auto;background:white}
+ body:has(#printCV)>:not(#printCV){display:none!important}
+ #printCV{display:block;font:10.5pt/1.5 DM,Arial,sans-serif;color:#172235;overflow-wrap:anywhere}
+ #printCV h1{font-size:27pt;letter-spacing:-.025em;margin:0}
+ #printCV>strong{font-size:14pt;color:#30446a}
+ #printCV h2{font-size:13pt;margin:14pt 0 5pt;border-bottom:1px solid #b5becb;break-after:avoid}
+ #printCV h3{font-size:11pt;margin:6pt 0 1pt;break-after:avoid}
+ #printCV p{font-size:inherit;line-height:inherit;margin:3pt 0;white-space:pre-line}
+ #printCV section>div{break-inside:avoid}
+}
