@@ -15,7 +15,7 @@ Keep a secure backup of the private `.owner` directory, including signing.pem an
 
 ## Getting started
 
-Start in the template gallery. Filter by Developer, Creative, Data & AI, Business or Minimal. Use the heart to save favorites in this browser. Click a preview to compare desktop and phone layouts, then select **Use template** to enter your details directly. Applying a new template to an existing draft keeps its content and resets the color theme and font to the design defaults. Returning visitors can choose **Continue editing**. The editor is also available at `/?edit`. Automatically generated bios update when skills change until you edit the bio yourself.
+Type your name in the homepage preview and try different designs before setup. You can also start in the template gallery. Filter by Developer, Creative, Data & AI, Business or Minimal. Use the heart to save favorites in this browser. Click a preview to compare desktop and phone layouts, then select **Use template** to enter your details directly. Applying a new template to an existing draft keeps its content and resets the color theme and font to the design defaults. Returning visitors can choose **Continue editing**. The editor is also available at `/?edit`. Automatically generated bios update when skills change until you edit the bio yourself.
 
 Use Node.js 20+ (tested on Node.js 24). Run `npm start` from this folder and visit http://127.0.0.1:3000. The static server serves `public/index.html`, fonts and sample images locally.
 
@@ -24,6 +24,12 @@ If you open the sample editor directly, select **Start with my details** to repl
 ## Browser storage
 
 All portfolio drafts, uploaded photos and attached CV PDFs are saved locally inside this browser using IndexedDB (`devfolio-drafts`), and favorite templates are stored in `localStorage`. No account is required. Pro verification sends the browser code and signed key to the server. Portfolio content stays in the browser. Clearing site data removes your saved draft, or you can remove it anytime from **Settings → Clear saved draft**. Download your HTML file before switching browsers or devices.
+
+### Editable backups
+
+Use Settings → Save backup to download a private JSON copy including photos, attached CV and unpublished posts. Use Restore backup from Settings or the homepage footer to open it on another browser. Restoring replaces the current draft after confirmation. It does not transfer Pro, favorites or payment details. Use Download to share the public HTML website instead.
+
+The editor supports moving projects and other list entries up or down. Undo and redo are available in the editor, including on mobile. Outside form fields use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
 
 ## Professional sections
 

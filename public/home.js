@@ -45,6 +45,7 @@ function filter(){
  $('.savedList b').textContent=saved.size||''
  $('.noResults').hidden=!!active.length
  $('.noResults p').textContent=category==='Saved'&&!saved.size?'Tap the heart on a template to save it here.':'No templates match this search.'
+ $('.catalogHead span').textContent=active.length+(active.length===1?' design':' designs')
  $('.resultCount').textContent=active.length+(active.length===1?' template':' templates')
 }
 function heart(i){
@@ -53,6 +54,7 @@ function heart(i){
 }
 const $=s=>document.querySelector(s)
 const faq=[
+ ['Can I edit my portfolio on another device?', 'In Settings, choose Save backup. On your other device, use Restore backup at the bottom of this page and select the JSON file. Keep backups private. They include drafts and attachments, and do not transfer a Pro license.'],
  ['What can I build for free?', 'Create and download a website with any of 8 free designs, your projects, skills, contact details and attached CV. Preview all 25 templates before choosing.'],
  ['How does Pro work?', 'Pay Rs 499 by Easypaisa, then send your payment screenshot and browser code on WhatsApp. The owner checks the transfer and sends an activation key for one calendar month. Renewal is manual.'],
  ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
@@ -68,7 +70,7 @@ const cta=(text,action='begin')=>`<button class="primary" data-act="${action}">$
 const previews=new ResizeObserver(entries=>entries.forEach(({target,contentRect})=>{
  target.firstElementChild.style.transform='scale('+contentRect.width/1000+')'
 }))
-export function home({brand,hasDraft,render}){
+export function home({brand,hasDraft,render,begin}){
  const root=$('#home')
  const start=hasDraft?'Continue editing':'Start building'
  const create=hasDraft?'Continue editing':'Start building'
@@ -86,16 +88,22 @@ export function home({brand,hasDraft,render}){
  <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button><button data-act="upgrade" class="upgrade">${I('spark',16)} ${active()?'Pro':'Get Pro'}</button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
  <section class="welcome" id="top"><div class="wrap introGrid">
- <div><div class="kicker">${I('spark',16)} No-code portfolio builder</div>
- <h1>Your work deserves<br>a <em>portfolio.</em></h1>
- <p>Turn your projects, skills and experience into a personal website. Start free with 8 designs, no sign-up required.</p>
- <div class="introButtons">${cta(start)}<a class="outline" href="#templates">Explore templates ${I('south',16)}</a></div></div>
- <div class="showcase"><div class="window"><div class="windowBar"><i></i><i></i><i></i><span>Devfolio &nbsp; / &nbsp; Live example</span></div>
- <button class="showDemo" data-act="demo:0" aria-label="Preview Studio example"><div class="mini" inert><div class="canvas">${render(styles[0],0)}</div></div></button></div>
- <div class="demoNav">${[0,1,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}">${styles[i].title}</button>`).join('')}</div></div>
+ <div class="pitchCopy">
+ <div class="kicker"><span>${I('spark',15)}</span> No-code portfolio builder</div>
+ <h1>Your portfolio,<br><em>ready in minutes.</em></h1>
+ <p>Bring your projects, skills and experience together in a personal website you can download and share.</p>
+ ${hasDraft?`<div class="resumeDraft">${cta('Continue editing')}<a href="#templates">Explore designs ${I('south',16)}</a></div>`:`<form class="quickStart">${I('profile',20)}<input type="text" maxlength="80" autocomplete="name" placeholder="Try your name in the preview" aria-label="Preview your name"><button type="submit" class="primary">Start free ${I('next',17)}</button></form>`}
+ <div class="perks">${I('check',15)} 8 free templates ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
+ </div>
+ <div class="showcase">
+ <div class="window">
+ <div class="windowBar"><i></i><i></i><i></i><span>${I('globe',12)} <b>Alex Morgan</b></span>${I('expand',15)}</div>
+ <button class="showDemo" data-act="demo:1" aria-label="Preview Developer example"><div class="mini" inert><div class="canvas">${render(styles[1],1)}</div></div></button>
+ </div>
+ <div class="demoNav" aria-label="Example templates">${[1,0,5,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}"><i></i>${styles[i].title}${paid(styles[i].layout)?I('spark',12):''}</button>`).join('')}</div></div>
  </div></section>
  <section class="collection"><div class="wrap" id="templates">
- <div class="catalogHead"><h2>Portfolio templates</h2><span>25 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
+ <div class="catalogHead"><h2>Explore templates</h2><span>25 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
@@ -111,14 +119,33 @@ export function home({brand,hasDraft,render}){
  </div>${cta(create)}
  </section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
- <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>`
+ <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
  root.querySelectorAll('.mini').forEach(node=>previews.observe(node))
+ const trial=$('.quickStart'),preview=$('.showDemo')
+ let chosen=1
+ function demoPreview(){
+ const name=trial?.querySelector('input').value.trim()||''
+ const canvas=preview.querySelector('.canvas')
+ canvas.innerHTML=render(styles[chosen],chosen,name)
+ $('.windowBar b').textContent=canvas.querySelector('h1 b')?.textContent||styles[chosen].title
+ preview.dataset.act='demo:'+chosen
+ preview.setAttribute('aria-label','Preview '+styles[chosen].title+' example')
+ }
+ if(trial){
+ trial.oninput=demoPreview
+ trial.onsubmit=e=>{e.preventDefault();begin(chosen)}
+ }
  const search=$('.find input')
  search.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();term=search.value='';filter();search.blur()}}
  search.value=term
  search.oninput=()=>{term=search.value;filter()}
  filter()
  root.onclick=e=>{
+ if(e.target.closest('a[href="#templates"]')){
+ category=categories[0];term=search.value='';tier=''
+ root.querySelectorAll('[data-tier]').forEach(b=>b.setAttribute('aria-pressed',!b.dataset.tier))
+ filter()
+ }
  if(e.target.closest('a,button:not(.hamb)'))$('.top').classList.remove('show')
  const pick=e.target.closest('[data-tier]')
  if(pick||e.target.closest('.noResults button,.savedList')){
@@ -128,11 +155,10 @@ export function home({brand,hasDraft,render}){
  }
  const demo=e.target.closest('[data-demo]')
  if(demo){
- const i=+demo.dataset.demo,preview=$('.showDemo')
- preview.dataset.act='demo:'+i
- preview.setAttribute('aria-label','Preview '+styles[i].title+' example')
- preview.querySelector('.canvas').innerHTML=render(styles[i],i)
- root.querySelectorAll('[data-demo]').forEach(b=>b.setAttribute('aria-pressed',b===demo))
+ chosen=+demo.dataset.demo
+ demoPreview()
+ if(trial)trial.querySelector('button').innerHTML=(paid(styles[chosen].layout)&&!active()?'Get Pro':'Start free')+I('next',17)
+  root.querySelectorAll('[data-demo]').forEach(b=>b.setAttribute('aria-pressed',b===demo))
  }
  const group=e.target.closest('[data-group]'),fav=e.target.closest('[data-favorite]')
  if(group){
