@@ -1,4 +1,4 @@
-import {mkdtempSync,copyFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import {cpSync,mkdtempSync,copyFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {spawn,execFileSync} from 'node:child_process'
@@ -6,6 +6,8 @@ import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const dir=mkdtempSync(join(tmpdir(),'df-check-'))
+cpSync('public',join(dir,'public'),{recursive:true})
+copyFileSync('server.mjs',join(dir,'server.mjs'))
 for(const name of ['lib','scripts','api'])mkdirSync(join(dir,name))
 for(const f of ['scripts/init.mjs','scripts/issue.mjs','scripts/admin.mjs','scripts/admin.html','lib/premium.js','api/pro.js'])copyFileSync(f,join(dir,f))
 writeFileSync(join(dir,'package.json'),'{"type":"module"}')
@@ -23,6 +25,9 @@ assert.equal(authorize(first.token,order.device,first.expiry),0)
 assert.equal(authorize(first.token,'ABCDEF012346',now),0)
 assert.throws(()=>issue(order))
 assert.equal(issue({...order,reference:'DEMO124'},now).expiry,Date.UTC(2026,2,28))
+assert.equal(authorize(first.token.replace('O123','O124'),order.device,now),0)
+assert.equal(authorize(first.token.replace(first.order,'ABCD1234ABCD'),order.device,now),0)
+const store=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'3267'}})
 const server=spawn(process.execPath,['scripts/admin.mjs'])
 const browser=await chromium.launch({channel:'chrome'})
 try{
@@ -30,8 +35,30 @@ try{
  const page=await browser.newPage()
  await page.goto(link)
  await page.waitForSelector('article')
- await page.fill('#paste','Devfolio Pro | PKR 499 | 1 month\nBrowser code: '+order.device+'\nEasypaisa transaction ID: TEST7654')
- assert.equal(await page.inputValue('[name=device]'),order.device)
+ const customer=await browser.newPage({viewport:{width:375,height:780}})
+ await customer.goto('http://127.0.0.1:3267/')
+ await customer.click('.top .upgrade')
+ const number=await customer.textContent('.orderNumber b')
+ assert.match(number,/^DF-[A-F0-9]{12}$/)
+ assert.ok(await customer.locator('.checkout').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ async function download(){
+ const pending=customer.waitForEvent('download')
+ await customer.click('.saveOrder')
+ const data=await (await pending).createReadStream()
+ let text=''
+ for await(const chunk of data)text+=chunk.toString()
+ return text
+ }
+ const summary=await download()
+ assert.ok(summary.includes(number)&&summary.includes('Unconfirmed'))
+ await customer.click('[data-step="1"]')
+ await customer.fill('[name=reference]','TEST7654')
+ const message=new URL(await customer.getAttribute('.proof','href')).searchParams.get('text')
+ const buyer=message.match(/Browser code: ([A-F0-9]+)/)[1]
+ await customer.click('#receiptForm .primary')
+ await page.fill('#paste',message)
+ assert.equal(await page.inputValue('[name=order]'),number.slice(3))
+ assert.equal(await page.inputValue('[name=device]'),buyer)
  assert.equal(await page.inputValue('[name=reference]'),'TEST7654')
  await page.check('[name=confirmed]')
  await page.click('form button')
@@ -41,10 +68,25 @@ try{
  await page.locator('article').first().getByText('Print receipt').click()
  const receipt=await page.evaluate(()=>window.printed)
  assert.match(receipt,/TEST7654/)
- assert.ok(!receipt.includes('DF1.'))
+ assert.ok(!receipt.includes('DF2.')&&receipt.includes(number))
+ const key=await page.locator('article code').first().textContent()
+ await customer.fill('[name=license]',key)
+ await customer.click('#activateForm .primary')
+ await customer.waitForSelector('.checkout h2:text("Payment approved")')
+ await customer.click('.checkout .primary[data-act=close]')
+ await customer.waitForSelector('dialog.checkout',{state:'hidden'})
+ await customer.reload()
+ await customer.click('.top .upgrade')
+ await customer.waitForSelector('.activeMark')
+ const downloaded=await download()
+ assert.ok(downloaded.includes('Approved by Devfolio')&&downloaded.includes(number)&&downloaded.includes('7654'))
+ assert.ok(!downloaded.includes('TEST7654')&&!downloaded.includes(key))
+ await customer.click('.checkout [data-step="0"]')
+ assert.notEqual(await customer.textContent('.orderNumber b'),number)
+ assert.throws(()=>issue({...order,order:number.slice(3),reference:'NEW999'}),/already approved/)
  assert.equal(await page.textContent('#total'),'PKR 1,497')
  await page.reload()
  await page.waitForSelector('article')
  assert.equal(await page.locator('article').count(),3)
  console.log('Passed isolated approvals, duplicate rejection, browser binding, history, expiry and renewal.')
-}finally{server.kill();await browser.close()}
+}finally{store.kill();server.kill();await browser.close()}

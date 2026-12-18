@@ -56,7 +56,8 @@ const $=s=>document.querySelector(s)
 const faq=[
  ['Can I edit my portfolio on another device?', 'In Settings, choose Save backup. On your other device, use Restore backup at the bottom of this page and select the JSON file. Keep backups private. They include drafts and attachments, and do not transfer a Pro license.'],
  ['What can I build for free?', 'Create and download a website with any of 8 free designs, your projects, skills, contact details and attached CV. Preview all 25 templates before choosing.'],
- ['How does Pro work?', 'Pay Rs 499 by Easypaisa, then send your payment screenshot and browser code on WhatsApp. The owner checks the transfer and sends an activation key for one calendar month. Renewal is manual.'],
+ ['How does Pro work?', 'Pay Rs 499 by Easypaisa, then send your payment screenshot and browser code on WhatsApp. We review proof within 24 hours and send an activation key on approval. Renewal is manual. Check that Easypaisa shows Nimra before paying.'],
+ ['Can I get a receipt or request a refund?', 'For new payments, open Manage Pro after activation to download your receipt. Contact support with your order number for a refund request. We review each request individually.'],
  ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
  ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
  ['How do I create a PDF résumé?', 'With Pro, open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],

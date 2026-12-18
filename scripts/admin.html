@@ -33,12 +33,13 @@ code{display:block;overflow-wrap:anywhere;margin-top:8px}summary{font-size:12px;
 <p class="hint">Devfolio Pro · One month · PKR 499</p>
 <form>
 <label>Paste WhatsApp message (optional)<textarea rows="3" id="paste" placeholder="Paste the customer’s payment message to fill both fields"></textarea></label>
+<label>Order number (without DF-)<input name="order" pattern="[A-Fa-f0-9]{12}" placeholder="Optional for previous orders"></label>
 <label>Customer browser code<input name="device" required pattern="[A-Fa-f0-9]{12}" placeholder="12 characters"></label>
 <label>Transaction ID<input name="reference" required pattern="[A-Za-z0-9][A-Za-z0-9\\-]{4,47}" placeholder="Match with your wallet history"></label>
 <input type="hidden" name="method" value="Easypaisa">
 <label><input name="confirmed" required type="checkbox"> I verified receipt of PKR 499 in my wallet.</label>
 <button>Approve and issue key</button><output role="status"></output></form></section>
-<section class="ledger"><h2>Payment history</h2><input id="search" placeholder="Find by browser code or transaction ID" aria-label="Search payments"><div id="historyList"></div></section></div></main>
+<section class="ledger"><h2>Payment history</h2><input id="search" placeholder="Search order, browser or transaction ID" aria-label="Search payments"><div id="historyList"></div></section></div></main>
 <section id="receipt"></section>
 <script>
 const form=document.querySelector('form'),statusLine=document.querySelector('output')
@@ -50,13 +51,14 @@ form.oninput=e=>{
  if(e.target!==field('confirmed'))field('confirmed').checked=false
  statusLine.textContent=''
  if(e.target===paste){
+ field('order').value=paste.value.match(/Order: DF-([A-F0-9]{12})\b/i)?.[1].toUpperCase()||''
  field('device').value=paste.value.match(/Browser code:\s*([A-F0-9]{12})\b/i)?.[1].toUpperCase()||''
  field('reference').value=paste.value.match(/Easypaisa transaction ID:\s*([A-Z0-9-]{5,48})\b/i)?.[1].toUpperCase()||''
  }
 }
 function printReceipt(row){
  receipt.innerHTML='<strong>Devfolio Pro</strong><h1>Payment receipt</h1>'
- for(const [label,value] of Object.entries({'Plan':'Pro · 1 month','Payment method':row.method,'Transaction ID':row.reference,'Browser code':row.device,'Approved on':date(row.issued),'Access until':date(row.expiry),'Amount received':money(row.amount)})){
+ for(const [label,value] of Object.entries({'Order':row.order?'DF-'+row.order:'Legacy','Plan':'Pro · 1 month','Payment method':row.method,'Transaction ID':row.reference,'Browser code':row.device,'Approved on':date(row.issued),'Access until':date(row.expiry),'Amount received':money(row.amount)})){
  const line=document.createElement('div')
  line.textContent=label
  const b=document.createElement('b');b.textContent=value;line.append(b);receipt.append(line)
@@ -68,17 +70,17 @@ function draw(){
  total.textContent=money(rows.reduce((n,r)=>n+r.amount,0))
  subscribers.textContent=new Set(rows.filter(r=>r.expiry>Date.now()).map(r=>r.device)).size
  historyList.replaceChildren()
- for(const row of rows.filter(x=>(x.device+' '+x.reference).includes(search.value.trim().toUpperCase()))){
+ for(const row of rows.filter(x=>(x.device+' '+x.reference+' DF-'+(x.order||'')).includes(search.value.trim().toUpperCase()))){
  const card=document.createElement('article')
  card.innerHTML='<div class="line"><strong></strong><span></span></div><div class="meta"></div><div class="actions"><button>Copy reply</button><button>Copy key</button><button>Print receipt</button></div><details><summary>Show activation key</summary><code></code></details>'
  card.querySelector('strong').textContent=money(row.amount)+' · '+row.method+' · '+row.reference
  const status=card.querySelector('.line span')
  status.textContent=row.expiry>Date.now()?'Paid':'Expired'
  if(row.expiry<=Date.now())status.className='old'
- card.querySelector('.meta').textContent='Browser '+row.device+' · Approved '+date(row.issued)+' · Access until '+date(row.expiry)
+ card.querySelector('.meta').textContent=(row.order?'DF-'+row.order+' · ':'')+'Browser '+row.device+' · Approved '+date(row.issued)+' · Access until '+date(row.expiry)
  card.querySelector('code').textContent=row.token
  const [reply,key,printButton]=card.querySelectorAll('button')
- const message='Your Devfolio Pro payment of '+money(row.amount)+' is approved. Reference '+row.reference+'.\n\nOpen Get Pro in browser '+row.device+' and paste this key under Activate Pro.\n\n'+row.token+'\n\nValid until '+date(row.expiry)+'. Renewal is manual.'
+ const message='Your Devfolio Pro payment of '+money(row.amount)+' is approved. '+(row.order?'Order DF-'+row.order+'. ':'')+'Reference '+row.reference+'.\n\nOpen Get Pro in browser '+row.device+' and paste this key under Activate Pro.\n\n'+row.token+'\n\nValid until '+date(row.expiry)+'. Renewal is manual. You can download your receipt from Manage Pro.'
  async function copy(button,value){
  try{await navigator.clipboard.writeText(value);button.textContent='Copied'}
  catch{card.querySelector('details').open=true;card.querySelector('code').textContent=value}
