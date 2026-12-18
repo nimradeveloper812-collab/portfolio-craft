@@ -49,53 +49,125 @@ export function pricing(){
  <button class="keyLink" data-act="activate">Already approved? Enter activation key</button>
  </section>`
 }
+const orderKey='devfolio.receipt'
+const validReference=x=>typeof x==='string'&&/^[A-Z0-9][A-Z0-9-]{4,47}$/.test(x)
+const copyRow=(label,value)=>`<div class="codeLine"><div>${label}<b>${value}</b></div><button type="button" data-copy="${value}" aria-label="Copy ${label}">${I('copy',15)} Copy</button></div>`
+
 export function checkout(dialog,why,refresh){
  const code=device()
- const pending=localStorage.getItem('devfolio.awaiting')==='yes'
- const message=`Devfolio Pro | PKR 499 | 1 month\nBrowser code: ${code}\nPayment via Easypaisa. Please verify my receipt and send my activation key.`
- const chat='https://wa.me/'+whatsapp+'?text='+encodeURIComponent(message)
+ let receipt
+ try{receipt=JSON.parse(localStorage.getItem(orderKey))}catch{}
+ const pending=receipt?.code===code&&validReference(receipt.reference)
+ let reference=pending?receipt.reference:''
+ let submitted=reference
+ let sent=!!pending
+ let step=why==='activate'||sent||localStorage.getItem('devfolio.awaiting')==='yes'?2:0
+ const jump=(n,label)=>`<button type="button" class="jump" data-step="${n}">${label}</button>`
+ const warning='Never share your PIN or OTP.'
+ const chat=text=>'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(text)
+ const proofMessage=()=>chat(`Devfolio Pro | PKR 499 | 1 month\nBrowser code: ${code}\nEasypaisa transaction ID: ${reference}\nPlease verify the attached receipt and send my activation key.`)
+ const help=chat('Devfolio Pro payment help | Browser code: '+code)
+ const expires=active()?new Date(account.expiry).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
  dialog.className='checkout'
- dialog.innerHTML=`<div class="payHead"><strong>${I('spark',20)} Devfolio Pro</strong><button data-act="close" aria-label="Close">${I('close')}</button></div>
- ${active()?`<p class="valid">Active until ${new Date(account.expiry).toLocaleString()}. Renewals extend your current plan.</p>`:''}
- <h2>${why==='activate'?'Activate Pro':active()?'Renew Pro':'Unlock all 25 templates'}</h2>
- <p>Export without Devfolio branding, create a PDF résumé and add your gallery, blog and booking link.</p>
- <div class="payAmount"><div><b>Rs 499</b> / month</div><span>Manual renewal</span></div>
- <p class="awaiting" ${pending?'':'hidden'}>Waiting for your key? Confirm you sent the receipt in WhatsApp. Please don’t pay twice.</p>
- <div class="paySteps" ${why==='activate'?'hidden':''}>
- <h4>1. Transfer with Easypaisa</h4>
- <div class="codeLine"><strong>${phone}</strong><button type="button" data-copy="${phone}">Copy number</button></div>
- <p>Use your wallet app to send exactly PKR 499. Confirm the recipient before sending. Never share a PIN or OTP.</p>
- <h4>2. Send proof on WhatsApp</h4>
- <p>Attach the screenshot yourself. Keep the amount and transaction ID visible and hide unrelated details.</p>
- <a class="proof" target="_blank" rel="noopener noreferrer" href="${chat}">Open WhatsApp ${I('arrow',16)}</a>
- <h4>3. Wait for manual approval</h4>
- <p>After verification, the owner will send a key for this browser. Your month starts on approval. Keep your browser data.</p>
+ const find=selector=>dialog.querySelector(selector)
+ function draw(){
+ dialog.innerHTML=`<div class="bill">
+ <div class="billSide">
+ <div class="billBrand">${I('services',25)} Devfolio <span>PRO</span></div>
+ <div class="billPrice"><div>${expires?'Renewal':'One month of Pro'}</div><strong>Rs 499</strong><span>PKR</span></div>
+ <div class="benefits">${items(['All 25 portfolio designs','Unbranded HTML export','PDF résumé and booking links','Photo gallery and blog'])}</div>
+ <div class="billTerms">${I('calendar',17)}<div><b>Manual renewal</b><p>${expires?'Active until '+expires+'. Renewing adds a month to your current term.':'One month starts on approval. No automatic charges.'}</p></div></div>
  </div>
- <div class="codeLine"><span>Browser code <b>${code}</b></span><button data-copy="${code}">Copy code</button></div>
- <form><label>Activation key<input name="license" autocomplete="off" placeholder="DF1.…" required maxlength="180"></label>
- <button class="primary">Activate Pro ${I('next',16)}</button><small role="status"></small></form>
- <div class="payLinks"><button data-act="${why==='activate'?'upgrade':'activate'}">${why==='activate'?'Payment details':'I have a key'}</button>
- <a href="mailto:${email}?subject=Devfolio%20Pro%20${code}">Email support</a></div>`
- dialog.querySelector('.proof').onclick=()=>{
- localStorage.setItem('devfolio.awaiting','yes')
- dialog.querySelector('.awaiting').hidden=false
- }
+ <div class="billMain">
+ <button class="billClose" aria-label="Close checkout" data-act="close">${I('close',18)}</button>
+ <div class="billProgress">${['Transfer','Receipt','Activate'].map((name,n)=>`<span class="${n===step?'current':''}" ${n===step?'aria-current="step"':''}><b>${n+1}</b>${name}</span>`).join('')}</div>
+ <div class="billBody">
+ ${step===0?`<h2 tabindex="-1">Pay with Easypaisa</h2>
+ <p>Open your Easypaisa app and send the amount below. Check the recipient in your wallet before confirming.</p>
+ ${sent?'<p class="waiting">You marked your receipt as sent. Check WhatsApp before making another payment.</p>':''}
+ <div class="walletBox">
+ <div class="walletName">${I('wallet',20)} Easypaisa <span>Wallet transfer</span></div>
+ ${copyRow('Recipient number',phone)}
+ <div class="totalLine">Amount to send <strong>PKR 499</strong></div>
+ </div>
+ <div class="notice">${I('shield',16)} ${warning}</div>
+ <button type="button" class="primary" data-step="1">I’ve made the transfer ${I('next',17)}</button>
+ ${jump(2,'Already approved? Enter your key')}`:step===1?`
+ <h2 tabindex="-1">Send your receipt</h2>
+ <p>Enter the transaction ID from your Easypaisa receipt. Your browser code will be included in the WhatsApp message.</p>
+ <form id="receiptForm">
+ <label>Transaction ID<input required maxlength="48" name="reference" value="${reference}" placeholder="Enter the ID on your receipt" autocomplete="off" spellcheck="false"></label>
+ <small role="alert"></small>
+ <div class="notice">${I('eye',17)} Attach the screenshot in WhatsApp. Show the amount and transaction ID. Hide unrelated details.</div>
+ <a class="proof" href="${proofMessage()}" target="_blank" rel="noopener noreferrer">Open WhatsApp ${I('arrow',16)}</a>
+ <button class="primary">I’ve sent the receipt ${I('next',17)}</button>
+ </form>
+ <div class="jumpRow">${jump(0,'Back to transfer')}${jump(2,'I have a key')}</div>`:`
+ <h2 tabindex="-1">${sent?'Awaiting approval':'Activate Pro'}</h2>
+ <p>${sent?'You marked the receipt as sent. We’ll check the transfer and reply on WhatsApp with your key. Please don’t pay again.':'Paste the key sent after manual payment approval. Use the same browser you used to request access.'}</p>
+ ${sent?`<div class="waiting">Easypaisa reference <b>${submitted}</b></div>`:''}
+ ${copyRow('Browser code',code)}
+ <form id="activateForm"><label>Activation key<input name="license" autocomplete="off" placeholder="DF1.…" required maxlength="180" spellcheck="false"></label>
+ <small role="alert"></small><button class="primary">Activate Pro ${I('next',16)}</button></form>
+ <div class="jumpRow">${jump(0,'Transfer details')}${jump(1,sent?'Resend receipt':'Send receipt')}</div>`}
+ </div>
+ <div class="billSupport">Need help? <a href="${help}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="mailto:${email}?subject=Devfolio%20Pro%20${code}">Email support</a></div>
+ </div></div>`
+ dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;draw()})
  dialog.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
- try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{b.textContent='Select to copy'}
+ try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{
+ const range=document.createRange()
+ range.selectNodeContents(b.parentElement.querySelector('b'))
+ const selection=getSelection()
+ selection.removeAllRanges();selection.addRange(range);b.textContent='Selected'
+ }
  })
- const form=dialog.querySelector('form')
+ if(step===1){
+ const form=find('#receiptForm'),input=form.elements.reference
+ function validate(){
+ const value=input.value.trim().toUpperCase()
+ const ok=validReference(value)
+ if(ok){reference=value;find('.proof').href=proofMessage()}
+ form.querySelector('small').textContent=ok?'':'Use 5–48 letters, numbers or hyphens from the receipt.'
+ if(!ok)input.focus()
+ return ok
+ }
+ input.oninput=()=>{
+ const value=input.value.trim().toUpperCase()
+ reference=validReference(value)?value:''
+ find('.proof').href=proofMessage()
+ form.querySelector('small').textContent=''
+ }
+ find('.proof').onclick=e=>{if(!validate())e.preventDefault()}
+ form.onsubmit=e=>{
+ e.preventDefault()
+ if(!validate())return
+ localStorage.setItem(orderKey,JSON.stringify({code,reference}))
+ localStorage.removeItem('devfolio.awaiting')
+ submitted=reference;sent=true;step=2;draw()
+ }
+ }
+ if(step===2){
+ const form=find('#activateForm')
  form.onsubmit=async e=>{
  e.preventDefault()
  const submit=form.querySelector('button')
- submit.disabled=true
+ submit.disabled=true;submit.textContent='Verifying…'
  try{
- await activate(form.elements.license.value.trim(),refresh)
+ const key=form.elements.license.value.trim()
+ if(active()&&Number(key.split('.')[1])<=account.expiry)throw Error('This key does not extend your current access.')
+ await activate(key,refresh)
  localStorage.removeItem('devfolio.awaiting')
+ localStorage.removeItem(orderKey)
  dialog.close()
  refresh()
  }catch(err){form.querySelector('small').textContent=err.message}
- finally{submit.disabled=false}
+ finally{submit.disabled=false;submit.textContent='Activate Pro'}
+ }
  }
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
+ find('h2').focus({preventScroll:true})
+ }
+ draw()
 }

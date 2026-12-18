@@ -28,25 +28,63 @@
 .keyLink{margin:auto;font-size:14px;color:#593acc}
 .proNote{border-radius:14px;border:1px solid #e1daf8;background:#f8f6fe;padding:16px;display:grid;gap:10px}
 .proNote h4{margin:0}.proNote .outline{background:white}
-dialog.checkout{max-width:min(466px,95vw);max-height:92dvh;padding:25px;color:#211b30}
-.payHead,.payAmount,.codeLine,.payLinks{justify-content:space-between}
-.payHead strong{color:#613deb}.checkout h2{font-size:24px;letter-spacing:-.045em;margin:10px 0 4px}
-.checkout p{font-size:13px}.checkout h4{margin:17px 0 6px;font-size:14px}
-.payAmount,.codeLine{border-radius:10px;padding:11px 14px;background:#f6f5fa;font-size:13px;margin:10px 0}
-.payAmount{background:#efeaff;color:#4c2caa;margin:16px 0}
-.payAmount b{font-size:22px;letter-spacing:-.04em}
-.codeLine strong{font-size:18px;letter-spacing:.02em}
-.codeLine button,.payLinks>*{color:#5433c5;font-size:12px;padding:5px}
-.codeLine b{display:block;letter-spacing:.07em}
-.proof{background:#e5f8f0;color:#096746;font-size:14px;justify-content:center;padding:11px;border-radius:9px;margin:10px 0;font-weight:650}
-.checkout form{gap:10px;margin-top:14px}.checkout .primary{height:42px}
-.checkout small{color:#af294a}.checkout small:empty{display:none}.payLinks{margin-top:10px}
-.checkout .valid{background:#e4f9ef;padding:10px;color:#145340;border-radius:9px}
+dialog.checkout{padding:0;width:min(856px,95vw);max-width:none;max-height:94dvh;color:#1d192c;border-radius:22px;overscroll-behavior:contain}
+.bill{display:grid;grid-template-columns:36% minmax(0,1fr);min-height:538px}
+.billSide{display:flex;flex-direction:column;padding:36px 28px;color:white;background:radial-gradient(ellipse at 110% 0,#7454f6,transparent 61%),linear-gradient(160deg,#382382,#201841 75%);position:relative;isolation:isolate;overflow:hidden}
+.billSide:after{content:'';position:absolute;inset:auto -35% -24% 44%;height:65%;border-radius:50%;border:1px solid #c3aaff33;box-shadow:0 0 0 19px #a685fa0d,0 0 0 40px #a685fa0d,0 0 0 60px #a685fa0d;transform:rotate(35deg);z-index:-1}
+.billBrand,.billTerms,.benefits li,.billProgress,.billProgress span,.billSupport,.notice,.walletName,.codeLine,.totalLine,.proof,.jumpRow{display:flex;align-items:center;gap:8px}
+.billBrand{font-size:21px;font-weight:750;letter-spacing:-.055em}
+.billBrand span{font-size:10px;letter-spacing:.08em;border:1px solid #ffffff54;background:#ffffff17;border-radius:6px;padding:3px 6px}
+.billPrice{margin:47px 0 26px;color:#e3ddff;font-size:14px}
+.billPrice strong{display:inline-block;font-weight:680;letter-spacing:-.055em;font-size:44px;color:white;margin:4px 8px 0 0}
+.billPrice span{font-weight:550;font-size:12px}
+.benefits{border-top:1px solid #ffffff29;padding:26px 0}
+.benefits ul{padding:0;margin:0;display:grid;gap:16px;font-size:13px}
+.benefits svg{color:#c3b5ff}
+.billTerms{margin-top:auto;align-items:flex-start;font-size:13px}
+.billTerms p{font-size:12px;line-height:1.55;color:#d6d0f2;margin-top:5px}
+.billMain{position:relative;padding:38px 42px 24px;display:flex;flex-direction:column;min-width:0}
+.billClose{position:absolute;right:14px;top:14px;color:#5a536d}
+.billProgress{gap:12px;margin-bottom:30px}
+.billProgress span{font-size:12px;font-weight:600;color:#6b667c;gap:6px}
+.billProgress span+span:before{content:'';width:25px;height:1px;background:#dedbe9;margin-right:5px}
+.billProgress b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f0eef6}
+.billProgress .current{color:#5c37d7}.billProgress .current b{background:var(--purple);color:white}
+.billBody{flex:1}.billBody h2{margin:0 0 8px;font-size:27px;letter-spacing:-.045em;outline:none}
+.billBody p,.notice{font-size:14px;line-height:1.55;color:#615d70}
+.walletBox{margin:22px 0 14px;border:1px solid #dedde6;border-radius:15px;overflow:hidden}
+.walletName,.codeLine,.totalLine{padding:15px 18px}
+.walletName{background:#f0faf6;color:#126747;font-weight:700}
+.walletName span{margin-left:auto;font-size:12px;font-weight:500}
+.codeLine,.totalLine,.jumpRow{justify-content:space-between}
+.codeLine{font-size:12px;color:#666179;font-weight:500}
+.codeLine b{display:block;color:#19152b;font-size:18px;margin-top:3px;letter-spacing:.035em}
+.codeLine button{padding:8px 11px;color:#5736c1;background:#f1edff;font-size:12px}
+.totalLine{border-top:1px solid var(--line);font-size:13px}.totalLine strong{font-size:17px}
+.billBody>.codeLine{background:#f7f6fa;border-radius:12px;margin-top:14px}
+.billBody .notice{align-items:flex-start;font-size:12px;margin:0 0 18px}.notice svg{margin-top:1px}
+.billBody .primary,.proof{width:100%;height:46px;justify-content:center;font-size:14px;border-radius:10px}
+.proof{background:#e5f8f0;color:#096746;font-weight:650}.proof:hover{background:#d5f6e6}
+.billBody form{gap:12px;margin-top:19px}.billBody form input{height:44px}.billBody form .notice{margin:0}
+.billBody small{color:#a32948;font-size:13px;overflow-wrap:anywhere}.billBody small:empty{display:none}
+.billBody .jump{margin:9px auto 0;font-size:13px;color:#5833c8}.jumpRow .jump{margin-inline:0}
+.billSupport{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);justify-content:center;gap:14px;font-size:12px;color:#696579}
+.billSupport a{color:#524968;font-weight:600}
+.billBody .waiting{background:#fff6dc;border-radius:10px;padding:11px;margin-top:12px;color:#735221;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .bill{display:block;min-height:0}.billSide{padding:20px 24px;display:grid;grid-template-columns:1fr auto;gap:10px}
+ .billBrand{font-size:18px}.billPrice{margin:0;padding-right:36px}.billPrice div,.benefits,.billPrice span,.billTerms svg{display:none}
+ .billPrice strong{font-size:24px;margin:0}.billTerms{grid-column:1/-1;font-size:12px}.billTerms p{margin:3px 0 0}
+ .billMain{position:static;padding:20px 22px}.billClose{color:white;top:15px;right:9px}.billClose:hover{background:#ffffff20}
+ .billProgress{justify-content:center;margin-bottom:20px;gap:7px}.billProgress span+span:before{width:13px;margin:0}
+ .billBody h2{font-size:23px}.walletName,.codeLine,.totalLine{padding:12px}.billBody p{font-size:13px}
+ .billSupport{gap:9px}.billProgress span,.jumpRow .jump{font-size:12px}.walletBox{margin:15px 0 12px}
+}
+@media(max-width:370px){.billMain{padding:16px 12px}.billSide{padding:16px}.billProgress span+span:before{display:none}.billSupport{font-size:11px}.billProgress{justify-content:space-between}.billBrand svg{display:none}}
 @media(max-width:1150px){.top nav{gap:16px;margin-left:24px}.join{gap:7px}.savedList span{display:none}}
 @media(max-width:970px){.top nav{display:none}.top.show nav{position:absolute;top:100%;left:0;margin:0;transform:none;background:white;display:flex;width:100%;flex-wrap:wrap;justify-content:center;padding:16px;box-shadow:0 10px 16px #15112210}.hamb{display:flex}}
-@media(max-width:730px){.planGrid{grid-template-columns:1fr;max-width:420px}.plans{padding-top:52px}.catalogHead span{display:none}.tierFilter button{min-width:0;padding:7px 10px}.catalogHead h2{font-size:21px}.upgrade svg{display:none}.join{gap:3px}.upgrade{padding:7px}.catalogHead{gap:4px}dialog.checkout{padding:17px}}
+@media(max-width:730px){.planGrid{grid-template-columns:1fr;max-width:420px}.plans{padding-top:52px}.catalogHead span{display:none}.tierFilter button{min-width:0;padding:7px 10px}.catalogHead h2{font-size:21px}.upgrade svg{display:none}.join{gap:3px}.upgrade{padding:7px}.catalogHead{gap:4px}}
 @media(max-width:490px){header #history{display:none!important}.preview #plan{display:none}#plan{font-size:12px}.join .upgrade{font-size:11px}.catalogHead{flex-wrap:wrap}.tierFilter button{padding:7px 8px}}
 @media(max-width:365px){.join .primary{display:none}.catalogHead h2{font-size:18px}header{gap:3px}#plan{padding:6px}}
-.checkout .awaiting{background:#fff4dd;color:#7e4a03;padding:11px;border-radius:10px;margin-top:8px}
 .priceCard h3{margin:0}
 @media(min-width:971px) and (max-width:1050px){.top nav{gap:12px;margin-left:14px;font-size:13px}.join .primary{padding:0 10px}}

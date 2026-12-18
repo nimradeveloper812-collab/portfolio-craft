@@ -1,4 +1,8 @@
 const paths={
+copy:'M9 9h12v12H9zM5 15H3V3h12v2',
+wallet:'M4 7h17v13H4a2 2 0 0 1-2-2V6q0-2 2-2h13v3M21 11h-5a2 2 0 0 0 0 5h5',
+shield:'M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6',
+
 career:'M2 7h20v13H2zM8 7V4h8v3M2 12q10 4 20 0M12 13v3',
 services:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
 highlights:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
