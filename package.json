@@ -5,6 +5,8 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
+    "admin": "node scripts/admin.mjs",
+    "test:billing": "node scripts/test-billing.mjs",
     "test": "node test.mjs"
   },
   "keywords": [],

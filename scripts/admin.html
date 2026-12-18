@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Devfolio · Payment approvals</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6fc;color:#171624;font:16px/1.5 system-ui;max-width:850px;margin:5vh auto;padding:20px}h1{letter-spacing:-1px;margin:5px 0}strong{color:#5d36ca}form,article{background:white;border:1px solid #dddbea;border-radius:16px;padding:22px;display:grid;gap:14px;margin:12px 0}label{font-weight:600;font-size:14px}input,select,button{font:inherit;padding:10px 14px;border:1px solid #dedce9;border-radius:8px}input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px}button{background:#5e3ad9;color:white;font-weight:600;cursor:pointer}output{color:#ad2734}code{overflow-wrap:anywhere}p{color:#615e73}
+</style><strong>DEVFOLIO &nbsp; / &nbsp; PRIVATE ADMIN</strong><h1>Payment approvals</h1>
+<p>Verify the transfer in your own wallet first. Each unique payment adds one calendar month to the browser code. Send the customer their key directly.</p>
+<form>
+<label>Customer browser code<input name="device" required pattern="[A-Fa-f0-9]{12}" placeholder="12 characters"></label>
+<label>Received via<select name="method"><option>Easypaisa</option></select></label>
+<label>Transaction ID<input name="reference" required pattern="[A-Za-z0-9\-]{5,48}"></label>
+<label><input name="confirmed" required type="checkbox"> I verified receipt of PKR 499 in my wallet.</label>
+<button>Approve and issue key</button><output role="status"></output></form>
+<h2>Payment history</h2><input id="search" placeholder="Find by browser code or transaction ID"><div id="historyList"></div>
+<script>
+const form=document.querySelector('form'),statusLine=document.querySelector('output')
+let rows=[]
+function draw(){
+ historyList.replaceChildren()
+ for(const row of rows.filter(x=>(x.device+' '+x.reference).includes(search.value.trim().toUpperCase()))){
+ const card=document.createElement('article')
+ card.innerHTML='<strong></strong><div></div><code></code><button>Copy activation key</button>'
+ card.querySelector('strong').textContent=row.device+' · '+row.method+' · '+row.reference
+ card.querySelector('div').textContent='PKR '+row.amount+' · Approved '+new Date(row.issued).toLocaleString()+' · Valid until '+new Date(row.expiry).toLocaleString()
+ card.querySelector('code').textContent=row.token
+ card.querySelector('button').onclick=async e=>{await navigator.clipboard.writeText(row.token);e.target.textContent='Copied'}
+ historyList.append(card)
+ }
+}
+search.oninput=draw
+async function run(data){
+ form.querySelector('button').disabled=true
+ try{
+ const r=await fetch(location.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error)
+ rows=result
+ if(data.action==='issue'){form.reset();search.value='';statusLine.textContent='Approved. Copy the first key below.'}
+ draw()
+ }catch(e){statusLine.textContent=e.message}
+ finally{form.querySelector('button').disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();run({action:'issue',...Object.fromEntries(new FormData(form))})}
+run({})
+</script></html>

@@ -1,3 +1,4 @@
+import {pricing,active,paid,badge} from '/plans.js'
 import {icon as I} from '/icons.js'
 export const styles=[
  ['Portrait','Studio','Minimal','Editorial portrait','Sand','Classic'],
@@ -27,14 +28,14 @@ export const styles=[
  ['Vista','Vista','Minimal','UX research','Light','Classic']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
 const order=[0,1,9,20,21,22,23,24,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
-let category='All templates', term=''
+let category='All templates', term='',tier=''
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()
 try{for(const name of JSON.parse(localStorage.getItem('devfolio.favorites')||'[]'))saved.add(name)}catch{}
 export function visibleStyles(){
  return order.filter(i=>{
  const s=styles[i]
- return (category===categories[0]||category===s.category||category==='Saved'&&saved.has(s.layout))&&[s.title,s.category,s.description].join(' ').toLowerCase().includes(term.trim().toLowerCase())
+ return (!tier||(tier==='pro')===paid(s.layout))&&(category===categories[0]||category===s.category||category==='Saved'&&saved.has(s.layout))&&[s.title,s.category,s.description].join(' ').toLowerCase().includes(term.trim().toLowerCase())
  })
 }
 function filter(){
@@ -52,9 +53,11 @@ function heart(i){
 }
 const $=s=>document.querySelector(s)
 const faq=[
- ['Is everything free?', 'All 25 designs, the editor and both exports are free. External hosting, domains and scheduling services have their own terms.'],
+ ['What can I build for free?', 'Create and download a website with any of 8 free designs, your projects, skills, contact details and attached CV. Preview all 25 templates before choosing.'],
+ ['How does Pro work?', 'Pay Rs 499 by Easypaisa, then send your payment screenshot and browser code on WhatsApp. The owner checks the transfer and sends an activation key for one calendar month. Renewal is manual.'],
+ ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
  ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
- ['How do I create a PDF résumé?', 'Open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],
+ ['How do I create a PDF résumé?', 'With Pro, open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],
  ['Do I need coding experience?', 'No. Enter your details, choose your skills and add your projects. Devfolio builds the page as you type.'],
  ['What if I don’t have work experience?', 'Use a semester project, a class assignment or a personal experiment. Describe the problem, your contribution and the tools you used. Empty sections stay hidden.'],
  ['Can I change my template later?', 'Yes. Open Design in the editor to switch layouts, colors and typography. Your projects, skills and links stay in place.'],
@@ -74,30 +77,31 @@ export function home({brand,hasDraft,render}){
  return `<div class="card" data-index="${i}">
  <button class="example" data-act="look:${i}" aria-label="Preview ${style.title}">
  <div class="mini" inert><div class="canvas">${render(style,i)}</div></div>
- <span class="overlay">${I('eye')} Preview</span></button>
- <div class="cardInfo"><div><h3>${style.title}</h3><p>${style.description}</p></div>${heart(i)}<button class="useCard" data-act="use:${i}" aria-label="Use ${style.title} template">Use template ${I('next',15)}</button></div></div>`
+ ${paid(style.layout)?badge:'<span class="tier freeTier">Free</span>'}<span class="overlay">${I('eye')} Preview</span></button>
+ <div class="cardInfo"><div><h3>${style.title}</h3><p>${style.description}</p></div>${heart(i)}<button class="useCard" data-act="use:${i}" aria-label="Use ${style.title} template">${paid(style.layout)&&!active()?'Get Pro':'Use template'} ${I('next',15)}</button></div></div>`
  }).join('')
  root.innerHTML=`<div class="top"><div class="wrap">
  <a class="brand" href="#top">${brand}</a>
- <nav><a href="#templates">Templates</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
- <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
+ <nav><a href="#templates">Templates</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+ <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button><button data-act="upgrade" class="upgrade">${I('spark',16)} ${active()?'Pro':'Get Pro'}</button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
  <section class="welcome" id="top"><div class="wrap introGrid">
- <div><div class="kicker">${I('spark',16)} Free no-code portfolio builder</div>
+ <div><div class="kicker">${I('spark',16)} No-code portfolio builder</div>
  <h1>Your work deserves<br>a <em>portfolio.</em></h1>
- <p>Turn your projects, skills and experience into a personal website and a printable CV. No sign-up required.</p>
+ <p>Turn your projects, skills and experience into a personal website. Start free with 8 designs, no sign-up required.</p>
  <div class="introButtons">${cta(start)}<a class="outline" href="#templates">Explore templates ${I('south',16)}</a></div></div>
  <div class="showcase"><div class="window"><div class="windowBar"><i></i><i></i><i></i><span>Devfolio &nbsp; / &nbsp; Live example</span></div>
  <button class="showDemo" data-act="demo:0" aria-label="Preview Studio example"><div class="mini" inert><div class="canvas">${render(styles[0],0)}</div></div></button></div>
  <div class="demoNav">${[0,1,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}">${styles[i].title}</button>`).join('')}</div></div>
  </div></section>
  <section class="collection"><div class="wrap" id="templates">
- <div class="catalogHead"><h2>Portfolio templates</h2><span>25 free designs</span></div>
+ <div class="catalogHead"><h2>Portfolio templates</h2><span>25 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
  <div class="noResults" hidden><p></p><button data-group="0" class="outline">Show all templates</button></div>
  </div></section>
+ ${pricing()}
  <section class="wrap info" id="features"><h2>More than a project list</h2>
  <div class="guide">${[['media','Photo gallery','Show your process with sketches, photos and screenshots.'],['content','Personal blog','Write articles and share how you solved a problem.'],['calendar','Book a call','Invite visitors to schedule time through your calendar link.'],['download','PDF résumé','Create a clean CV from the same details as your website.'],['globe','Languages & domains','Choose English, Urdu, Arabic or German headings and set your public URL.'],['chart','Optional analytics','Connect your own GoatCounter account for visitor-approved page counts.']].map(([icon,title,copy])=>`<div>${I(icon,24)}<h3>${title}</h3><p>${copy}</p></div>`).join('')}</div></section>
  <section id="how" class="wrap info">
@@ -116,6 +120,12 @@ export function home({brand,hasDraft,render}){
  filter()
  root.onclick=e=>{
  if(e.target.closest('a,button:not(.hamb)'))$('.top').classList.remove('show')
+ const pick=e.target.closest('[data-tier]')
+ if(pick||e.target.closest('.noResults button,.savedList')){
+ tier=pick?.dataset.tier||''
+ root.querySelectorAll('[data-tier]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tier===tier))
+ filter()
+ }
  const demo=e.target.closest('[data-demo]')
  if(demo){
  const i=+demo.dataset.demo,preview=$('.showDemo')

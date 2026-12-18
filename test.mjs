@@ -1,3 +1,4 @@
+import {checkPlan} from './scripts/test-plan.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {unlink} from 'node:fs/promises'
@@ -12,7 +13,7 @@ try{
  page.setDefaultTimeout(12000)
  const errors=[]
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
- page.on('request',req=>{assert.ok(!new URL(req.url()).pathname.startsWith('/api/'),'Unexpected API request: '+req.url())})
+ page.on('request',req=>{assert.ok(new URL(req.url()).pathname==='/api/pro'||!new URL(req.url()).pathname.startsWith('/api/'),'Unexpected API request: '+req.url())})
  const root='http://127.0.0.1:3199/'
  await page.goto(root)
  await page.waitForSelector('.example')
@@ -23,6 +24,8 @@ try{
  await page.screenshot({path:'catalog.png',fullPage:true,clip:{x:40,y:690,width:1290,height:730}})
  await page.locator('.collection').screenshot({path:'gallery.png'})
  assert.equal(await page.locator('.card:visible').count(),25)
+ await page.locator('#pricing').screenshot({path:'plans.png'})
+ await checkPlan(page)
  await page.keyboard.press('/')
  assert.ok(await page.locator('.find input').evaluate(el=>el===document.activeElement))
  await page.keyboard.press('Escape')

@@ -1,0 +1,6 @@
+.owner/
+scripts/
+*.png
+!public/*.png
+*.db*
+test*.mjs

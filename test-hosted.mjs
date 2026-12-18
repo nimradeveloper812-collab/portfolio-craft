@@ -1,26 +1,22 @@
+import {checkPlan} from './scripts/test-plan.mjs'
+import {spawn} from 'node:child_process'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
 const target=process.argv[2]
+const server=target?null:spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:3200}})
 const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage()
  page.setDefaultTimeout(12000)
- if(!target){
-  await page.route('https://example.test/**',async route=>{
-   const path=new URL(route.request().url()).pathname
-   assert.ok(!path.startsWith('/api/'),'Unexpected API request: '+path)
-   const file=path==='/'?'/index.html':path
-   if(!/^\/[\w.-]+$/.test(file))return route.fulfill({status:404,body:'Not found'})
-   return route.fulfill({path:'public'+file})
-  })
- }
- const response=await page.goto(target||'https://example.test/')
+ page.setDefaultTimeout(30000)
+ const response=await page.goto(target||'http://127.0.0.1:3200/')
  assert.equal(response.status(),200)
  await page.waitForSelector('.card')
  assert.equal(await page.locator('.card').count(),25)
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
+ await checkPlan(page)
  await page.click('[data-demo="22"]')
  await page.click('.showDemo')
  await page.waitForSelector('dialog .signalMode')
@@ -60,6 +56,7 @@ try{
  await fill('counter','example-stats')
  await page.evaluate(()=>{window.print=()=>{window.resumeText=document.querySelector('#printCV').textContent}})
  await action('print')
+ await page.waitForFunction(()=>window.resumeText)
  assert.match(await page.evaluate(()=>window.resumeText),/Preview Test/)
  await page.waitForSelector('#saved:text("On this device")')
  await page.reload()
@@ -93,4 +90,4 @@ try{
  await live.waitForLoadState('networkidle')
  assert.equal(counts,1)
  console.log('Passed examples, CV, gallery, blog privacy, booking link, language, canonical and opt-in analytics')
-}finally{await browser.close()}
+}finally{await browser.close();server?.kill()}

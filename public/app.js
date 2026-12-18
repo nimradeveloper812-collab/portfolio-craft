@@ -1,4 +1,5 @@
-import {portfolioMedia,language,direction,translate,publicUrl,counter,sharing,analytics,printCV} from '/extras.js'
+import {active,account,activate,checkout,paid,savedLicense,badge} from '/plans.js'
+import {language,direction,translate,publicUrl,counter} from '/extras.js'
 import {browserDraft} from '/draft.js'
 import {professionalLayout,demoData} from '/layouts.js'
 import {home,styles,fitMiniatures,visibleStyles} from '/home.js'
@@ -103,7 +104,7 @@ function markup(p){
  const link=(href,label,body)=>href?`<a href="${href}" aria-label="${label}" target="_blank" rel="noopener">${body}</a>`:''
  const name=esc(p.name),edu=[p.degree,p.school,p.year].filter(Boolean).map(esc)
  const links=[['GitHub',p.github],['LinkedIn',p.linkedin],['Dribbble',p.dribbble],...(p.profiles||[]).map(x=>[esc(x.title),x.url])].map(([label,x])=>link(url(x),label,label+I('arrow',15))).join('')
- const booking=publicUrl(p.booking,true)
+ const booking=active()&&publicUrl(p.booking,true)
  const contact=booking||mail||links||p.phone||p.resume||p.cv
  const style=styles.find(s=>s.layout===p.layout)||styles[1]
  const open=`<article lang="${language(p)}" dir="${direction(p)}" class="${p.theme==='Dark'?'dark':p.theme==='Sand'?'sand':''} ${p.font==='Classic'?'classic':''} ${style.layout.toLowerCase()}Mode" style="--radius:${Number(p.radius)}px">`
@@ -121,7 +122,7 @@ function markup(p){
  const services=sections(p,'services')
  const highlights=['publications','certifications','awards','testimonials','languages'].map(key=>sections(p,key)).join('')
  const moreEducation=sections(p,'studies')
- const media=portfolioMedia(p,esc,image)
+ const media=active()?account.tools.portfolioMedia(p,esc,image):''
  const footer=`<footer id="contact">${p.location?`<span>${I("pin",16)} ${esc(p.location)}</span>`:""}${mail?`<a href="${mail}">${esc(p.email)}</a>`:name}${p.phone?`<a href="tel:${p.phone.replace(/[^+0-9]/g,'')}">${esc(p.phone)}</a>`:''}${links}</footer>`
  const avatar=image(p.photo)?`<img class="profilePic" alt="" src="${image(p.photo)}">`:`<span class="monogram">${esc(p.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join(''))}</span>`
  const art=key=>`<img class="art" alt="" src="${image(p.cover)||image(p.projects.find(x=>image(x.image))?.image)||'/'+key+'.jpg'}">`
@@ -183,14 +184,14 @@ function example(style,i){
 }
 const mini=(style,i)=>`<div class="mini" inert><div class="canvas">${example(style,i).replace(/ id="[^"]*"/g,'')}</div></div>`
 function templateOptions(){
- return '<div class="templates">'+styles.map((style,i)=>`<button type="button" data-act="style:${i}" class="${style.layout===p.layout?'active':''}">${mini(style,i)}<span class="label">${style.title}${style.layout===p.layout?I('check'):''}</span></button>`).join('')+'</div>'
+ return '<div class="templates">'+styles.map((style,i)=>`<button type="button" data-act="style:${i}" class="${style.layout===p.layout?'active':''}">${mini(style,i)}<span class="label">${style.title}${paid(style.layout)&&!active()?badge:''}${style.layout===p.layout?I('check'):''}</span></button>`).join('')+'</div>'
 }
 function look(i,demo=false){
  const style=styles[i]
  dialog.className='look'
  const list=demo?[]:visibleStyles(),pos=list.indexOf(i)
  const arrows=list.length>1?btn('look:'+list[(pos+list.length-1)%list.length],'prev','','','Previous template')+btn('look:'+list[(pos+1)%list.length],'next','','','Next template'):''
- dialog.innerHTML=`<div class="lookbar"><div class="arrows">${arrows}<strong>${style.title}</strong></div><div class="devices">${btn('screen:desktop','desktop','','selected','Desktop preview')}${btn('screen:mobile','mobile','','','Phone preview')}</div><div>${btn('use:'+i,'','Use template','primary') }${btn('close','close','','','Close preview')}</div></div><div class="lookbody"><div class="lookpage">${hasDraft&&!demo?markup({...p,...style}):example(style,i)}</div></div>`
+ dialog.innerHTML=`<div class="lookbar"><div class="arrows">${arrows}<strong>${style.title}</strong></div><div class="devices">${btn('screen:desktop','desktop','','selected','Desktop preview')}${btn('screen:mobile','mobile','','','Phone preview')}</div><div>${btn('use:'+i,'',paid(style.layout)&&!active()?'Get Pro':'Use template','primary') }${btn('close','close','','','Close preview')}</div></div><div class="lookbody"><div class="lookpage">${hasDraft&&!demo?markup({...p,...style}):example(style,i)}</div></div>`
  if(!dialog.open)dialog.showModal()
  dialog.querySelector('.lookpage').onclick=e=>{
  const link=e.target.closest('a')
@@ -200,6 +201,16 @@ function look(i,demo=false){
  if(href.startsWith('#'))dialog.querySelector(href)?.scrollIntoView({block:'start'})
  else dialog.querySelector('footer')?.scrollIntoView()
  }
+}
+function upgrade(reason){checkout(dialog,reason,refreshPlan)}
+function refreshPlan(){
+ $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
+ if(document.body.classList.contains('landing'))landing()
+ panel();site()
+ toast(active()?'Pro activated. All 25 designs are available.':'Pro expired. Your draft is still here.')
+}
+function proOnly(label){
+ return '<div class="proNote">'+badge+'<h4>'+label+'</h4><p>All 25 designs and professional tools for Rs 499 per month.</p>'+btn('upgrade','spark','Explore Pro','outline')+'</div>'
 }
 function editor(){
  document.body.className=''
@@ -218,14 +229,16 @@ function applyStyle(i){
  frame.scrollTop=0
 }
 function begin(i){
+ if(i!=null&&paid(styles[i].layout)&&!active()){upgrade();return}
  if(hasDraft){
  editor()
  if(i!=null){record();applyStyle(i);tab='Design';update()}
  return
  }
- i ??= visibleStyles()[0] ?? 0
+ i ??= visibleStyles().find(j=>active()||!paid(styles[j].layout)) ?? 0
  const chosen=styles[i]
- modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i)}</div><label>Template<select name="design">${styles.map((style,j)=>`<option value="${j}" ${i===j?'selected':''}>${style.title} · ${style.category}</option>`).join('')}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text','','placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
+ modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i)}</div><label>Template<select name="design">${styles.map((style,j)=>`<option value="${j}" ${i===j?'selected':''}>${style.title} · ${style.category}${paid(style.layout)&&!active()?" · Pro":""}</option>`).join('')}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text','','placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
+ if(!active()&&paid(styles[+data.design].layout))throw Error('Choose a free template to continue or upgrade from Pricing.')
  createProfile(data)
  applyStyle(+data.design)
  editor();update(true,true);dialog.close()
@@ -233,6 +246,10 @@ function begin(i){
  dialog.className='setup'
  const selector=dialog.querySelector('select')
  selector.onchange=()=>{
+ const locked=paid(styles[+selector.value].layout)&&!active()
+ dialog.querySelector('.reviewStyle p').textContent=locked?'Pro template. Select a free design to continue.':'You can change the design at any time.'
+ dialog.querySelector('form>.primary').textContent=locked?'Select a free template above':'Continue to skills'
+ dialog.querySelector('form>.primary').disabled=locked
  const index=+selector.value
  dialog.querySelector('.sampleFrame').innerHTML=mini(styles[index],index)
  fitMiniatures(dialog)
@@ -300,21 +317,21 @@ function publishing(){
  return field('title','Website title')+
  `<label>Portfolio headings<select data-field="language">${[['en','English'],['ur','اردو'],['ar','العربية'],['de','Deutsch']].map(([key,name])=>`<option value="${key}" ${language(p)===key?'selected':''}>${name}</option>`).join('')}</select></label>`+
  '<p>Headings and navigation change language. Write your own content and bio in the language you prefer.</p>'+
- field('website','Public website URL','https://yourname.com/')+
+ (active()?field('website','Public website URL','https://yourname.com/')+
  '<p>Used for the canonical URL and link previews. Rename your download to index.html, upload it to a static host, then connect your domain with that host.</p>'+
  field('counter','GoatCounter site code (optional)','yourname')+
- '<p>Use the code from yourname.goatcounter.com. On your HTTPS site, visitors can allow page counts for this session. View totals in your own GoatCounter dashboard.</p>'+
- btn('print','content','Print / Save PDF','outline')
+ '<p>Use the code from yourname.goatcounter.com. On your HTTPS site, visitors can allow page counts for this session. View totals in your own GoatCounter dashboard.</p>':proOnly('Public URL and analytics'))+
+ btn('print','content',active()?'Print / Save PDF':'Print / Save PDF · Pro','outline')
 }
 function fields(s){
- if(s==='Media')return mediaFields()
+ if(s==='Media')return active()?mediaFields():proOnly('Photo gallery and blog')
  if(s==='Profile')return photo('photo')+field('name','Full name','Your name')+field('role','Professional title','Choose or type a role').replace('<input','<input list="roles"')+roleList()+
  `<div class="bio">${field('bio','About me','Write a few lines or generate a bio.',true)}${btn('bio','spark','Generate bio')}</div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+(['Form','Petal','Lens','Poster','Flux','Horizon','Pocket','Vista'].includes(p.layout)?'<h4>Cover photo</h4>'+photo('cover'):'')
  if(s==='Skills'){
  const options=[...new Set([...(Object.hasOwn(tracks,p.role)?tracks[p.role]:[]),...Object.values(tracks).flat()])]
  return `<p>Select your areas of expertise or add a custom skill.</p><div class="chips">${skills().map(x=>skillButton(x,true)).join('')}</div><div class="custom"><input aria-label="Custom skill" placeholder="Add another skill" id="custom">${btn('custom','plus','','outline','Add skill')}</div>Suggested skills<div class="chips">${options.filter(x=>!skills().includes(x)).map(x=>skillButton(x,false)).join('')}</div>`
  }
- if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button. Your provider manages time slots and confirmations.</p>'+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+btn('print','content','Print / Save PDF','outline')+'<p>Select Save as PDF in the print dialog to create a CV from your details.</p>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
+ if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+(active()?field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button. Your provider manages time slots and confirmations.</p>':proOnly('Calendar booking and PDF résumé'))+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+btn('print','content',active()?'Print / Save PDF':'Print / Save PDF · Pro','outline')+'<p>Select Save as PDF in the print dialog to create a CV from your details.</p>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
  if(s==='Career')return listFields('experience')+'<h4>Education</h4>'+field('degree','Degree or course','Your qualification')+field('school','School or institution','Your institution')+field('year','Year or dates','2024 – 2026')+listFields('studies')
  if(s==='Services')return '<p>Describe what you offer and link to a booking page or work sample.</p>'+listFields('services')+listFields('testimonials')
  if(s==='Highlights')return listFields('certifications')+listFields('awards')+listFields('publications')+listFields('languages')
@@ -336,11 +353,26 @@ function panel(){
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>=0&&pos<steps.length-1?btn('open:'+steps[pos+1],'next','Next: '+steps[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
 async function download(){
+ if(paid(p.layout)&&!active()){
+ modal('Choose your export','<p>This design is included in Pro. You can switch to a free design and keep your details.</p>'+btn('freeDesign','grid','Browse free designs','outline')+btn('upgrade','spark','Get Pro · Rs 499 / month','primary'))
+ return
+ }
+ const tools=active()?account.tools:null
+ if(tools)await activate(savedLicense(),refreshPlan)
+ if(tools){
  if(p.website?.trim()&&!publicUrl(p.website))throw Error('Check the public HTTPS URL in Settings.')
  if(p.counter&&!counter(p.counter))throw Error('Enter only your GoatCounter site code in Settings.')
  if(p.booking?.trim()&&!publicUrl(p.booking,true))throw Error('Enter an HTTPS booking page in Links.')
+ }
  if(dirty)save().catch(()=>{})
  const clone=$('#frame article').cloneNode(true)
+ if(!tools){
+ const credit=document.createElement('a')
+ credit.href='https://portfolio-craft-alpha.vercel.app/'
+ credit.textContent='Built with Devfolio'
+ credit.style.cssText='display:block;padding:16px;text-align:center;font:600 14px DM,Arial;background:#f2efff;color:#5733cd'
+ clone.append(credit)
+ }
  const embed=async path=>{
   const blob=await (await fetch(path)).blob()
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
@@ -348,7 +380,7 @@ async function download(){
  const style=await (await fetch('/style.css')).text()
  const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('url(/code.jpg)',p.layout!=='Code'?'none':'url('+await embed('/code.jpg')+')')
  for(const img of clone.querySelectorAll('img'))if(!img.src.startsWith('data:'))img.src=await embed(img.src)
- const html=`<!doctype html><html lang="${language(p)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${sharing(p,esc)}<style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main>${analytics(p)}</body></html>`
+ const html=`<!doctype html><html lang="${language(p)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${tools?tools.sharing(p,esc):`<title>${esc(p.title||p.name)}</title>`}<style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main>${tools?tools.analytics(p):''}</body></html>`
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='portfolio.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
@@ -378,14 +410,16 @@ async function act(action){
  case 'look':look(+k);break
  case 'screen':dialog.querySelector('.lookpage').classList.toggle('small',k==='mobile');dialog.querySelectorAll('[data-act^="screen:"]').forEach(el=>el.classList.toggle('selected',el.dataset.act===action));break
  case 'use':dialog.close();begin(+k);break
- case 'style':record();applyStyle(+k);update();break
+ case 'style':if(!active()&&paid(styles[+k].layout))return upgrade();record();applyStyle(+k);update();break
  case 'tab':tab=k;panel();$('#fields').scrollTop=0;break
  case 'open':{
  tab='Content';section=k;panel();$('#fields').scrollTop=0
  const target=$('#frame #'+({Profile:'about',Skills:'skills',Projects:'work',Career:p.experience.length?'experience':'education',Services:'services',Highlights:'certifications',Media:p.gallery?.length?'gallery':'blog',Links:'contact'}[k]))
  if(target)target.scrollIntoView({block:'nearest'})
  break}
- case 'print':printCV(p,esc,collections);break
+ case 'freeDesign':dialog.close();landing();window.history.pushState({},'', '/#templates');$('[data-tier=free]').click();$('#templates').scrollIntoView();break
+ case 'activate':case 'upgrade':upgrade(a);break
+ case 'print':if(!active())return upgrade();await activate(savedLicense(),refreshPlan);account.tools.printCV(p,esc,collections);break
  case 'download':await download();break
  case 'bio':{
  record()
@@ -431,6 +465,11 @@ async function act(action){
  }
 }
 async function start(){
+ const license=savedLicense()
+ if(license){
+ try{await activate(license,refreshPlan);$('#plan').innerHTML=I('spark',15)+'Pro'}
+ catch{toast('Unable to verify Pro. Check your connection or renew your key.')}
+ }
  const draft=await browserDraft().catch(e=>{toast(e.message);return null})
  p=draft||structuredClone(sample);p.layout??='Code'
  $('#saved').textContent=draft?'On this device':'Sample'
