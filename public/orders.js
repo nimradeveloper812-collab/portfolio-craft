@@ -65,6 +65,7 @@ export function review(dialog){
  dialog.setAttribute('aria-label','Payment review')
  dialog.className='checkout adminReview'
  dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">${I('close',18)}</button></div>
+ <div class="incoming" hidden><strong role="status" aria-live="polite"></strong><button type="button" class="viewPending">View pending</button><button type="button" aria-label="Dismiss notification" class="dismissNotice">×</button></div>
  <div class="reviewBody">
  <div class="reviewHead"><h2>Payment review</h2><button class="outline refresh" hidden>Refresh</button></div>
  <form><p>Sign in to review transfers and manage payment alerts.</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View transfers</button></form>
@@ -78,7 +79,7 @@ export function review(dialog){
  <p><b>Email</b> · Create a sending key and verify a sender in <a href="https://resend.com/" target="_blank" rel="noopener">Resend</a>. Set <code>RESEND_API_KEY</code> and <code>BILLING_FROM</code>.</p>
  <p><b>WhatsApp</b> · Set up a separate sender in <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a>. Set <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_VERSION</code>, <code>WA_TEMPLATE</code> and <code>WA_LANGUAGE</code>. Use an approved template with two body fields for the order ID and review link.</p>
  </details></div>
- <div class="incoming" role="status" hidden></div><div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
+ <div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
  <input class="transferSearch" type="search" aria-label="Search transfers" placeholder="Find sender, order ID or transaction reference">
  <div class="reviewList"></div>
  <div class="bankReminder">${I('shield',18)} Verify the credit in Meezan Bank before approving a request.</div>
@@ -205,6 +206,30 @@ export function review(dialog){
  list.append(card)
  }
  }
+ const incoming=find('.incoming'),unread=new Set()
+ function dismiss(){
+ unread.clear()
+ incoming.hidden=true
+ }
+ find('.dismissNotice').onclick=dismiss
+ find('.viewPending').onclick=()=>{
+ const target=[...unread].at(-1)
+ dismiss()
+ filter='pending'
+ search.value=''
+ draw()
+ const card=[...list.children].find(el=>el.dataset.order===target)||list.firstElementChild
+ if(card){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'center'})}
+ }
+ function poll(){
+ if(!dialog.open||!list.isConnected){stopPolling();return}
+ if(!document.hidden)run({action:'list'},true)
+ }
+ function stopPolling(){
+ clearInterval(timer)
+ document.removeEventListener('visibilitychange',poll)
+ window.removeEventListener('focus',poll)
+ }
  async function run(data,quiet=false){
  if(busy)return
  busy=true
@@ -212,18 +237,21 @@ export function review(dialog){
  if(!quiet)error.textContent='Checking…'
  try{
  const result=await request({id,...data},password)
- if(!dialog.open||!list.isConnected){clearInterval(timer);return}
+ if(!dialog.open||!list.isConnected){stopPolling();return}
  form.hidden=true
  find('.reviewPanel').hidden=refresh.hidden=false
  const waiting=result.orders.filter(x=>x.status==='pending')
  document.title=waiting.length+' pending · Devfolio billing'
  const fresh=waiting.filter(x=>!seen.has(x.id))
- const incoming=find('.incoming')
- if(!quiet||!waiting.length)incoming.hidden=true
+ const pendingIds=new Set(waiting.map(row=>row.id))
+ for(const key of unread)if(!pendingIds.has(key))unread.delete(key)
+ for(const row of fresh)unread.add(row.id)
+ incoming.hidden=!unread.size
+ if(unread.size){
+ const message=timer&&fresh.length?unread.size+' payment request'+(unread.size===1?'':'s')+' awaiting review · '+fresh.length+' new':waiting.length+' payment request'+(waiting.length===1?'':'s')+' pending review'
+ if(!timer||fresh.length||waiting.length!==seen.size)incoming.querySelector('strong').textContent=message
+ }
  if(timer&&fresh.length){
- incoming.hidden=false
- incoming.textContent=fresh.length+' new payment request'+(fresh.length===1?'':'s')+' · '+waiting.length+' pending review'
-
  if(window.Notification?.permission==='granted'){
  try{new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{note.textContent='Desktop alert failed. Check browser permissions.'}
  }
@@ -231,17 +259,21 @@ export function review(dialog){
  seen=new Set(waiting.map(x=>x.id))
  const sync=find('.syncStatus')
  sync.classList.remove('failed')
- sync.textContent='Checked '+new Date().toLocaleTimeString()+' · Updates every 30 seconds'
- if(!timer)timer=setInterval(()=>run({action:'list'},true),30000)
- if(quiet&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){sync.textContent=waiting.length+' pending · Refresh after review';return}
+ sync.textContent='Checked '+new Date().toLocaleTimeString()+' · Checks every 5 seconds while visible'
+ if(!timer){
+ timer=setInterval(poll,5000)
+ document.addEventListener('visibilitychange',poll)
+ window.addEventListener('focus',poll)
+ }
+ if(quiet&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){list.dataset.deferred="true";orders=result.orders;overview();sync.textContent=waiting.length+' pending · Refresh after review';return}
  error.textContent=''
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
- if(!quiet||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){orders=result.orders;draw()}
+ if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  }catch(e){error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
  finally{busy=false;refresh.disabled=false}
  }
  refresh.onclick=()=>run({action:'list'})
  form.onsubmit=e=>{e.preventDefault();password=form.querySelector('input').value;form.reset();run({action:'list'})}
- dialog.addEventListener('close',()=>{password='';clearInterval(timer);document.title=original;list.replaceChildren();if(location.hash.startsWith('#review='))history.replaceState({},'',location.pathname+location.search)},{once:true})
+ dialog.addEventListener('close',()=>{password='';stopPolling();document.title=original;list.replaceChildren();if(location.hash.startsWith('#review='))history.replaceState({},'',location.pathname+location.search)},{once:true})
  if(!dialog.open)dialog.showModal()
 }
