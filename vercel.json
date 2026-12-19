@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
+  "redirects": [{"source":"/index.html","destination":"/","permanent":true}],
   "functions": { "api/pro.js": { "includeFiles": "lib/premium.js" } },
   "headers": [
     { "source": "/(.*)", "headers": [

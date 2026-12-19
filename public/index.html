@@ -2,11 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Devfolio — Professional portfolio builder</title>
+<title>Free Portfolio Website Builder for Students and Developers | Devfolio</title>
 <meta name="description" content="Build a portfolio without coding. Choose from 30 designs, add your projects, skills and résumé, and download your website. Start free without an account.">
 <meta name="theme-color" content="#603cf1">
 <link rel="canonical" href="https://portfolio-craft-alpha.vercel.app/">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<meta property="og:site_name" content="Devfolio">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@graph":[
+    {"@type":"WebSite","name":"Devfolio","url":"https://portfolio-craft-alpha.vercel.app/","publisher":{"@id":"https://portfolio-craft-alpha.vercel.app/#organization"}},
+    {"@type":"Organization","@id":"https://portfolio-craft-alpha.vercel.app/#organization","name":"Devfolio","url":"https://portfolio-craft-alpha.vercel.app/","logo":"https://portfolio-craft-alpha.vercel.app/favicon.svg"}
+  ]
+}
+</script>
 <link rel="preload" as="font" type="font/woff2" href="/dm.woff2" crossorigin>
 <meta property="og:title" content="Devfolio — Professional portfolio builder">
 <meta property="og:description" content="Choose a template, add your work and download your own portfolio website. No coding or sign-up required.">
@@ -20,7 +30,16 @@
 </head>
 <body class="loading">
 <noscript>Please enable JavaScript to choose a template and build your portfolio in this browser.</noscript>
-<div id="home"></div>
+<div id="home">
+ <section class="wrap info">
+  <h1>Devfolio portfolio website builder</h1>
+  <p>Build a portfolio without coding. Preview 30 designs and download a website using one of five free templates. No account is required.</p>
+  <h2>From your first project to a downloadable website</h2>
+  <p>Add your skills, project descriptions, education, contact links and résumé. Preview the layout on desktop and mobile, then export an HTML file for your web host.</p>
+  <p>Your draft stays in this browser. Save a backup to move it to another device.</p>
+  <a href="/student-portfolio-guide.html">How to build a student portfolio with examples</a>
+ </section>
+</div>
 <header>
 <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#24194b" d="M1 25 17 17 35 25 19 34Z"/><path fill="#916bff" d="M1 17 17 9 35 17 19 26Z"/><path fill="#603cf1" d="M1 9 17 1 35 9 19 18Z"/></svg>Devfolio</div>
 <i></i><button id="title" data-act="menu"></button>

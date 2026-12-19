@@ -1,4 +1,5 @@
-.loading>header,.loading>main,.landing>header,.landing>main,body:not(.landing) #home{display:none}
+.loading>header,.loading>main,.landing>header,.landing>main,body:not(.landing):not(.loading) #home{display:none}
+.loading{overflow:auto}
 body.landing{height:auto;display:block}
 html{scroll-behavior:smooth;scroll-padding-top:78px}
 #home{color:#18171f;--blue:var(--purple);font-size:15px}
