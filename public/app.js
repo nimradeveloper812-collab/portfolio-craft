@@ -489,7 +489,7 @@ async function download(){
  const clone=$('#frame article').cloneNode(true)
  if(!tools){
  const credit=document.createElement('a')
- credit.href='https://portfolio-craft-alpha.vercel.app/'
+ credit.href='https://devfolio-craft.nimradev.site/'
  credit.textContent='Built with Devfolio'
  credit.style.cssText='display:block;padding:16px;text-align:center;font:600 14px DM,Arial;background:#f2efff;color:#5733cd'
  clone.append(credit)

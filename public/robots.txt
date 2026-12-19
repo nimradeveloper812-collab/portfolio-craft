@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://portfolio-craft-alpha.vercel.app/sitemap.xml
+Sitemap: https://devfolio-craft.nimradev.site/sitemap.xml
