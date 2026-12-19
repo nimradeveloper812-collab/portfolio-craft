@@ -32,7 +32,7 @@ export const styles=[
  ['Ledger','Ledger','Business','Financial analysis'],
  ['Vector','Vector','Data & AI','Machine learning','Dark']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
-const order=[0,1,9,25,26,27,28,29,20,21,22,23,24,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
+const order=[0,1,5,8,10,9,25,26,27,28,29,20,21,22,23,24,11,3,12,13,14,15,6,16,17,7,18,2,19,4]
 let category='All templates', term='',tier=''
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()
@@ -59,6 +59,8 @@ function heart(i){
 }
 const $=s=>document.querySelector(s)
 const faq=[
+ ['Can I download my portfolio website for free?', 'Yes. Choose Studio, Developer, Bento, Folio CV or Executive and select Download. You get a single HTML file with Devfolio branding. Open it in a browser to review it offline.'],
+ ['How do I get a public portfolio link?', 'Download your site, rename the file index.html and upload it to a static website host. Your host provides the public link. The address of the Devfolio editor opens a local draft and cannot be shared as your portfolio.'],
  ['Can I edit my portfolio on another device?', 'In Settings, choose Save backup. On your other device, use Restore backup at the bottom of this page and select the JSON file. Keep backups private. They include drafts and attachments, and do not transfer a Pro license.'],
  ['What can I build for free?', 'Create and download a website with any of 5 free designs, your projects, skills, contact details and attached CV. Preview all 30 templates before choosing.'],
  ['How does Pro work?', 'Transfer PKR 553 to Meezan Bank and submit your sender name and transaction ID here. We review your payment within 24 hours. Once approved, Pro unlocks in this browser for one month. Renewal is manual.'],
@@ -87,7 +89,7 @@ export function home({brand,hasDraft,render,begin}){
  const style=styles[i]
  return `<div class="card" data-index="${i}">
  <button class="example" data-act="look:${i}" aria-label="Preview ${style.title}">
- <div class="mini" inert><div class="canvas"></div></div>
+ <div class="mini" inert data-nosnippet><div class="canvas"></div></div>
  ${paid(style.layout)?badge:'<span class="tier freeTier">Free</span>'}<span class="overlay">${I('eye')} Preview</span></button>
  <div class="cardInfo"><div><h3>${style.title}</h3><p>${style.description}</p></div>${heart(i)}<button class="useCard" data-act="use:${i}" aria-label="Use ${style.title} template">${paid(style.layout)&&!active()?'Get Pro':'Use template'} ${I('next',15)}</button></div></div>`
  }).join('')
@@ -98,13 +100,13 @@ export function home({brand,hasDraft,render,begin}){
  </div></div>
  <section class="welcome" id="top"><div class="wrap introGrid">
  <div class="pitchCopy">
- <div class="kicker"><span>${I('spark',15)}</span> No-code portfolio builder</div>
- <h1>Your portfolio,<br><em>ready in minutes.</em></h1>
- <p>Choose a design, add your work and download a complete portfolio website. Your projects, résumé and contact details, all in one place.</p>
+ <div class="kicker"><span>${I('spark',15)}</span> For students and developers</div>
+ <h1>Free portfolio <br><em>website builder</em></h1>
+ <p>Turn your projects, skills and résumé into a website. Preview it on mobile and download a single HTML file to host anywhere.</p>
  ${hasDraft?`<div class="resumeDraft">${cta('Continue editing')}<a href="#templates">Explore designs ${I('south',16)}</a></div>`:`<form class="quickStart">${I('profile',20)}<input type="text" maxlength="80" autocomplete="name" placeholder="Try your name in the preview" aria-label="Preview your name"><button type="submit" class="primary">Start free ${I('next',17)}</button></form>`}
- <div class="perks">${I('check',15)} 5 free templates ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
+ <div class="perks">${I('check',15)} <a href="/free-portfolio-templates.html">5 free templates</a> ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
  </div>
- <div class="showcase">
+ <div class="showcase" data-nosnippet>
  <div class="window">
  <div class="windowBar"><i></i><i></i><i></i><span>${I('globe',12)} <b>Alex Morgan</b></span>${I('expand',15)}</div>
  <button class="showDemo" data-act="demo:1" aria-label="Preview Developer example"><div class="mini" inert><div class="canvas">${render(styles[1],1)}</div></div></button>
@@ -112,7 +114,7 @@ export function home({brand,hasDraft,render,begin}){
  <div class="demoNav" aria-label="Example templates">${[1,0,5,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}"><i></i>${styles[i].title}${paid(styles[i].layout)?I('spark',12):''}</button>`).join('')}</div></div>
  </div></section>
  <section class="collection"><div class="wrap" id="templates">
- <div class="catalogHead"><h2>Explore templates</h2><span>30 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
+ <div class="catalogHead"><h2>Portfolio templates</h2><span>30 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>

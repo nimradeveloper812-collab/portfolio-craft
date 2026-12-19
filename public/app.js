@@ -630,6 +630,11 @@ async function start(){
  if(location.search.includes('edit'))editor()
  else{
  landing()
+ const preview=styles.findIndex(s=>!paid(s.layout)&&location.hash==='#preview-'+s.layout.toLowerCase())
+ if(preview>=0){
+ look(preview,true)
+ history.replaceState({},'',location.pathname+location.search+'#templates')
+ }
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
  }
  async function receiveMembership(){

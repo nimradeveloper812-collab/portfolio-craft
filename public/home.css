@@ -235,3 +235,5 @@ header .brand{cursor:pointer}
 .quickStart input::placeholder{font-size:13px}
 }
 @media(max-width:365px){.quickStart input::placeholder{font-size:11px}.entryActions span{display:none}}
+#home .perks a{text-decoration:underline;text-underline-offset:3px;color:#5031c4}
+@media(max-width:460px){#home .catalogHead h2{font-size:clamp(18px,5vw,23px)}}
