@@ -1,3 +1,4 @@
+import {icon as I} from './icons.js'
 import {amount} from './price.js'
 const pendingKey='devfolio.pending'
 export function browserSecret(){
@@ -55,47 +56,79 @@ export function monitor(refresh,open){
 }
 export function review(dialog){
  const id=location.hash.slice(8).toUpperCase()
- let password='',timer,seen=new Set(),busy=false
+ let password='',timer,seen=new Set(),busy=false,filter='all',orders=[],alerts={}
  const original=document.title
  dialog.className='checkout adminReview'
- dialog.innerHTML='<div class="billMain"><button class="billClose" data-act="close" aria-label="Close">×</button><h2>Devfolio · Payment review</h2><p>Match every request to a settled Meezan Bank credit. This page checks for new requests every 30 seconds.</p><form><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View transfers</button></form><p role="alert"></p><div class="reviewList"></div></div>'
- const form=dialog.querySelector('form'),list=dialog.querySelector('.reviewList'),error=dialog.querySelector('[role=alert]')
- async function run(data,quiet=false){
- if(busy)return
- busy=true
- error.textContent='Checking…'
- try{
- const result=await request({id,...data},password)
- if(!dialog.open||!list.isConnected){clearInterval(timer);return}
- form.hidden=true
- if(!timer)timer=setInterval(()=>run({action:'list'},true),30000)
- const waiting=result.orders.filter(x=>x.status==='pending')
- document.title=waiting.length+' pending · Devfolio billing'
- const fresh=waiting.filter(x=>!seen.has(x.id))
- seen=new Set(waiting.map(x=>x.id))
- try{if(quiet&&fresh.length&&window.Notification?.permission==='granted')new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{}
- if(quiet&&list.querySelector('input')&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){error.textContent=waiting.length+' pending · Refresh after review';return}
- list.replaceChildren()
- error.textContent=''
+ dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">${I('close',18)}</button></div>
+ <div class="reviewBody">
+ <div class="reviewHead"><h2>Payment review</h2><button class="outline refresh" hidden>Refresh</button></div>
+ <form><p>Sign in to review transfers and manage payment alerts.</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View transfers</button></form>
+ <p role="alert"></p>
+ <div class="reviewPanel" hidden>
+ <div class="syncStatus"></div>
+ <div class="alertSettings"><strong>Payment alerts</strong><div class="channels"></div><p class="alertNote" role="status"></p>
+ <details><summary>Email &amp; WhatsApp setup</summary>
+ <p>For alerts when this page is closed, add the following secrets in <a href="https://vercel.com/nimradeveloper812-collabs-projects/portfolio-craft/settings/environment-variables" target="_blank" rel="noopener">Vercel Production</a> and redeploy.</p>
+ <p><b>Email</b> · Create a sending key and verify a sender in <a href="https://resend.com/" target="_blank" rel="noopener">Resend</a>. Set <code>RESEND_API_KEY</code> and <code>BILLING_FROM</code>.</p>
+ <p><b>WhatsApp</b> · Set up a separate sender in <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a>. Set <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_VERSION</code>, <code>WA_TEMPLATE</code> and <code>WA_LANGUAGE</code>. Use an approved template with two body fields for the order ID and review link.</p>
+ </details></div>
+ <div class="incoming" role="status" hidden></div><div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
+ <div class="reviewList"></div>
+ <div class="bankReminder">${I('shield',18)} Verify the credit in Meezan Bank before approving a request.</div>
+ </div></div>`
+ const find=s=>dialog.querySelector(s)
+ const form=find('form'),list=find('.reviewList'),error=find('[role=alert]'),refresh=find('.refresh'),note=find('.alertNote')
  const button=(label,fn)=>{const b=document.createElement('button');b.className='outline';b.textContent=label;b.onclick=fn;return b}
- if(window.Notification?.permission==='default')list.append(button('Enable desktop alerts',async()=>{await Notification.requestPermission();run({action:'list'})}))
- list.append(button('Refresh',()=>run({action:'list'})))
- const channels=document.createElement('p')
- const state=enabled=>enabled?'configured':'not set up'
- channels.textContent='Desktop alerts · '+(window.Notification?.permission||'unsupported')+'  /  Email · '+state(result.alerts?.email)+'  /  WhatsApp · '+state(result.alerts?.whatsapp)
- list.append(channels)
- if(!result.orders.length)list.append(' No transfers yet.')
- for(const row of result.orders){
+ function channels(){
+ const permission=window.Notification?.permission
+ const desktop=permission==='granted'
+ const status=desktop?'Enabled':permission==='denied'?'Blocked':permission?'Off':'Unavailable'
+ const channel=(icon,name,state,on)=>`<div class="channel">${I(icon,18)}<div>${name}<small class="${on?'enabled':''}">${state}</small></div></div>`
+ const box=find('.channels')
+ box.innerHTML=channel('desktop','Desktop',status,desktop)+channel('mail','Email',alerts.email?'Configured':'Setup needed',alerts.email)+channel('links','WhatsApp',alerts.whatsapp?'Configured':'Setup needed',alerts.whatsapp)
+ note.textContent=desktop?'Keep this panel open for desktop alerts.':permission==='denied'?'Allow notifications in your browser’s site settings, then refresh.':permission?'Enable notifications to get alerts while this panel is open.':'Open this page in Chrome for desktop alerts.'
+ if(desktop||permission==='default'){
+ const action=button(desktop?'Test alert':'Enable desktop alerts',async()=>{
+ try{
+ if(!desktop){
+ const p=await Notification.requestPermission()
+ channels()
+ if(p!=='granted'){note.textContent=p==='denied'?'Notifications blocked. Allow notifications in site settings.':'Permission was not granted. Choose Allow in the browser prompt.';return}
+ }
+ new Notification('Devfolio · Test alert',{body:'Desktop alerts are enabled for payment review.'})
+ note.textContent='Test alert requested. If it does not appear, check system notification settings.'
+ }catch{note.textContent='This browser could not show an alert. Try desktop Chrome and check site permissions.'}
+ })
+ action.className=desktop?'outline':'primary'
+ box.append(action)
+ }
+ }
+ function draw(){
+ const tabs=find('.reviewFilters')
+ tabs.replaceChildren()
+ for(const key of ['all','pending','approved','rejected']){
+ const count=key==='all'?orders.length:orders.filter(o=>o.status===key).length
+ const tab=button((key==='all'?'All':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
+ tab.setAttribute('aria-pressed',String(filter===key))
+ tabs.append(tab)
+ }
+ list.replaceChildren()
+ const visible=orders.filter(o=>filter==='all'||o.status===filter)
+ if(!visible.length)list.innerHTML=`<div class="emptyTransfers"><span>${I('wallet',26)}</span><strong>${orders.length?'No '+filter+' transfers':'No transfers yet'}</strong><p>${orders.length?'Select All to view other requests.':'New payment requests will appear here automatically.'}</p></div>`
+ for(const row of visible){
  const card=document.createElement('section')
  const header=document.createElement('h3')
  header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
  card.append(header)
- for(const value of [row.sender+' · '+row.method+' · '+row.reference,new Date(row.submitted).toLocaleString(), 'Alert accepted by provider · Email '+(row.email?'yes':'no')+' · WhatsApp '+(row.whatsapp?'yes':'no')]){
+ const lines=[row.sender+' · '+row.method+' · '+row.reference,new Date(row.submitted).toLocaleString()]
+ if(alerts.email||alerts.whatsapp)lines.push([alerts.email?'Email '+(row.email?'accepted':'unconfirmed'):'',alerts.whatsapp?'WhatsApp '+(row.whatsapp?'accepted':'unconfirmed'):''].filter(Boolean).join(' · '))
+ for(const value of lines){
  const line=document.createElement('p');line.textContent=value;card.append(line)
  }
  if(row.status==='pending'){
  const input=document.createElement('input')
  input.placeholder='Unique Meezan credit reference'
+ input.setAttribute('aria-label',input.placeholder)
  const approve=button('Approve transfer',()=>{
  const credit=input.value.trim().toUpperCase()
  if(!/^[-A-Z0-9]{5,48}$/.test(credit))return alert('Enter the Meezan statement reference (5–48 characters).')
@@ -103,13 +136,48 @@ export function review(dialog){
  })
  approve.className='primary'
  card.append(input,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
- if(!row.email||!row.whatsapp)card.append(button('Retry missing alerts',()=>run({action:'retry',id:row.id})))
+ if((alerts.email&&!row.email)||(alerts.whatsapp&&!row.whatsapp))card.append(button('Retry missing alerts',()=>run({action:'retry',id:row.id})))
  }
  list.append(card)
  }
- }catch(e){error.textContent=e.message}finally{busy=false}
  }
+ async function run(data,quiet=false){
+ if(busy)return
+ busy=true
+ refresh.disabled=true
+ if(!quiet)error.textContent='Checking…'
+ try{
+ const result=await request({id,...data},password)
+ if(!dialog.open||!list.isConnected){clearInterval(timer);return}
+ form.hidden=true
+ find('.reviewPanel').hidden=refresh.hidden=false
+ const waiting=result.orders.filter(x=>x.status==='pending')
+ document.title=waiting.length+' pending · Devfolio billing'
+ const fresh=waiting.filter(x=>!seen.has(x.id))
+ const incoming=find('.incoming')
+ if(!quiet||!waiting.length)incoming.hidden=true
+ if(timer&&fresh.length){
+ incoming.hidden=false
+ incoming.textContent=fresh.length+' new payment request'+(fresh.length===1?'':'s')+' · '+waiting.length+' pending review'
+
+ if(window.Notification?.permission==='granted'){
+ try{new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{note.textContent='Desktop alert failed. Check browser permissions.'}
+ }
+ }
+ seen=new Set(waiting.map(x=>x.id))
+ const sync=find('.syncStatus')
+ sync.classList.remove('failed')
+ sync.textContent='Checked '+new Date().toLocaleTimeString()+' · Updates every 30 seconds'
+ if(!timer)timer=setInterval(()=>run({action:'list'},true),30000)
+ if(quiet&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){sync.textContent=waiting.length+' pending · Refresh after review';return}
+ error.textContent=''
+ if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
+ if(!quiet||JSON.stringify(orders)!==JSON.stringify(result.orders)){orders=result.orders;draw()}
+ }catch(e){error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
+ finally{busy=false;refresh.disabled=false}
+ }
+ refresh.onclick=()=>run({action:'list'})
  form.onsubmit=e=>{e.preventDefault();password=form.querySelector('input').value;form.reset();run({action:'list'})}
- dialog.addEventListener('close',()=>{password='';clearInterval(timer);document.title=original;list.replaceChildren()},{once:true})
+ dialog.addEventListener('close',()=>{password='';clearInterval(timer);document.title=original;list.replaceChildren();if(location.hash.startsWith('#review='))history.replaceState({},'',location.pathname+location.search)},{once:true})
  if(!dialog.open)dialog.showModal()
 }

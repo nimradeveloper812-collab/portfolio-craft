@@ -43,10 +43,30 @@ try{
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('#checkStatus')
+ await owner.addInitScript(()=>{
+ class DemoNotification{
+ static permission='default'
+ static async requestPermission(){this.permission='granted';return this.permission}
+ constructor(title){window.testNotification=title}
+ }
+ window.Notification=DemoNotification
+ })
  await owner.goto(root+'#review='+id)
  await owner.fill('input[type=password]',admin)
  await owner.click('dialog form button')
  await owner.waitForSelector('.reviewList section')
+ await owner.getByText('Enable desktop alerts',{exact:true}).click()
+ await owner.getByText('Test alert',{exact:true}).click()
+ assert.match(await owner.evaluate(()=>window.testNotification),/Test alert/)
+ await owner.getByText('Approved 0',{exact:true}).click()
+ await owner.waitForSelector('.emptyTransfers')
+ await owner.setViewportSize({width:375,height:740})
+ assert.ok(await owner.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ await owner.setViewportSize({width:1200,height:850})
+ await owner.locator('.alertSettings summary').click()
+ await owner.waitForSelector('.alertSettings code:text("RESEND_API_KEY")')
+ await owner.locator('.alertSettings summary').click()
+ await owner.getByText('All 1',{exact:true}).click()
  owner.on('dialog',d=>d.accept())
  async function approve(credit){
  const card=owner.locator('.reviewList section').filter({hasText:'PENDING'}).first()
