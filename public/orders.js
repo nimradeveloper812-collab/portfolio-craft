@@ -11,6 +11,11 @@ export function browserSecret(){
 export const pending=()=>localStorage.getItem(pendingKey)
 export async function request(data,secret=browserSecret()){
  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify(data),signal:AbortSignal.timeout(16000)})
+ if(data.action==='list'&&response.status===503){
+ const {setting}=await response.json()
+ const hint={database_url:'Check TURSO_DATABASE_URL.',database_credentials:'Check the Turso database credentials.',owner_setup:'Set BILLING_ADMIN_PASSWORD to at least 20 characters.'}[setting]
+ throw Error(hint?hint+' Save in Vercel Production and redeploy.':'Unable to connect to the billing database. Check the Turso connection.')
+ }
  if(!response.ok)throw Error(({400:'Check your name, reference and price. Reload if the price changed.',403:'Check your admin password.',409:'Duplicate order or credit. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.')
  return response.json()
 }

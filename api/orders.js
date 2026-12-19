@@ -1,4 +1,4 @@
-import {configured,database,owner,customerId,submit,decide,notify} from '../lib/billing.js'
+import {setupIssue,database,owner,customerId,submit,decide,notify} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 
 export default async function orders(req,res){
@@ -13,7 +13,8 @@ export default async function orders(req,res){
  if(!data||JSON.stringify(data).length>2000)return reply(400,{})
  const {action,id,reference,method,sender,credit}=data
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
- if(!configured())return reply(503,{error:'setup_required'})
+ const issue=setupIssue()
+ if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
  const admin=['list','approve','reject','retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
