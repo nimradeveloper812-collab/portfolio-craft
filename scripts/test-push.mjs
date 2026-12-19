@@ -41,6 +41,20 @@ for(let n=0;n<2;n++)await submit(sql,data,'test','localhost',553,'browser')
 assert.equal(messages.length,2)
 assert.ok(messages.every(body=>body.length&&!body.includes(data.sender)))
 assert.equal((await sql`select status from billing_orders`)[0].status,'pending')
+const retry={action:'push-retry',id:data.id}
+assert.equal((await call(retry,'wrong'))[0],403)
+assert.equal((await call(retry))[1].orders[0].push_state,'sent')
+assert.equal(messages.length,2)
 assert.equal((await call({action:'push-off'}))[1].enabled,false)
 assert.equal((await call({action:'push-info'}))[1].enabled,false)
 console.log('Passed admin-only registration, encrypted request generation, one alert per pending payment and disconnect')
+
+const second={...data,id:'123456ABCDEF',reference:'DEMO9999'}
+await submit(sql,second,'second','localhost',553,'second')
+assert.equal((await call({action:'list',id:second.id}))[1].orders[0].push_state,'offline')
+await call({action:'push-enable',subscription})
+const again={action:'push-retry',id:second.id}
+await Promise.all([call(again),call(again)])
+assert.equal(messages.length,4)
+assert.equal((await call(again))[1].orders[0].push_state,'sent')
+console.log('Passed offline alert tracking, recovery and concurrent retry checks')

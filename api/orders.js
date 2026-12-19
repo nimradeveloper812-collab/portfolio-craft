@@ -1,4 +1,4 @@
-import {managePush} from '../lib/push.js'
+import {managePush,paymentPush} from '../lib/push.js'
 import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 import {billingBrowser} from '../lib/browser.js'
@@ -23,14 +23,16 @@ export default async function orders(req,res){
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
  const push=['push-info','push-enable','push-off'].includes(action)
- const admin=push||['list','approve','reject','retry'].includes(action)
+ const admin=push||['list','approve','reject','retry','push-retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
  if(push)return reply(200,await managePush(sql,data))
  if(admin){
  if(action!=='list'){
  if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
- if(action==='retry'){
+ if(action==='push-retry'){
+ await paymentPush(sql,{id},true)
+ }else if(action==='retry'){
  const [row]=await sql`select * from billing_orders where id=${id} and status='pending'`
  if(row)await notify(sql,row)
  }else{
@@ -46,12 +48,13 @@ export default async function orders(req,res){
  }
  const now=Date.now()
  const orders=await sql`select id,submitted,sender,method,reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,
+ case when push_state='sending' and push_time<${now-60000} then 'unknown' else push_state end as push_state,push_time,
  case when status!='approved' then null
  when exists(select 1 from billing_orders newer where newer.customer=o.customer and newer.expiry>o.expiry and newer.status='approved') then 'renewed'
  when expiry<=${now} then 'expired'
  when expiry<=${now+3*86400000} then 'expiring'
  else 'active' end as plan
- from billing_orders o left join billing_terms t on t.order_id=o.id
+ from billing_orders o left join billing_terms t on t.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
  order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0)) desc limit 200`
  const env=process.env
  return reply(200,{orders,alerts:{

@@ -1,20 +1,26 @@
 export async function mobileAlerts(box,send){
  const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window
- const label=document.createElement('strong'),status=document.createElement('p')
+ const label=document.createElement('strong'),status=document.createElement('p'),badge=document.createElement('span')
  status.setAttribute('role','status')
  label.textContent='Android · Background alerts'
  const enable=document.createElement('button'),off=document.createElement('button')
  enable.className='primary'
  off.className='outline'
  off.textContent='Disconnect phone'
- box.replaceChildren(label,status,enable,off)
+ badge.className='deviceState'
+ box.replaceChildren(label,badge,status,enable,off)
  let info,registration
  function controls(busy){
  enable.hidden=!supported||!info
  off.hidden=!info?.enabled
  enable.disabled=off.disabled=busy
  enable.textContent=info?.here?'Send test notification':info?.enabled?'Connect this phone':'Enable mobile alerts'
- box.dataset.connected=String(!!info?.here)
+ const blocked=supported&&Notification.permission==='denied'
+ const connected=info?.here&&!blocked
+ box.dataset.connected=String(!!connected)
+ badge.textContent=busy?'Checking…':!info?'Unavailable':blocked?'Permission blocked':connected?'Connected here':info.enabled?'Connected elsewhere':'Off'
+ if(!busy&&blocked)status.textContent='In Chrome, open site settings and allow notifications. Also check Android Settings → Apps → Chrome → Notifications.'
+ else if(!busy&&!supported)status.textContent='Open the dashboard in a regular Chrome tab on Android to enable mobile alerts.'
  }
  controls(true)
  status.textContent='Checking connection…'
@@ -45,12 +51,12 @@ export async function mobileAlerts(box,send){
  sub??=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:info.publicKey})
  const result=await send({action:'push-enable',subscription:sub.toJSON(),replace})
  if(result.error){
- if(result.error==='expired')await sub.unsubscribe()
+ if(result.error==='expired'){await sub.unsubscribe();if(info.here)info.enabled=info.here=false}
  status.textContent=result.error==='invalid'?'Use Google Chrome on Android to connect.':'Test failed. Reopen this page and try again.'
  return
  }
  Object.assign(info,result)
- status.textContent='Test sent. Check your notifications. Alerts stay on after you close the dashboard.'
+ status.textContent='Test accepted. Check your notification tray. If it is empty, check Chrome permissions and background activity on your phone.'
  }catch{status.textContent='Could not connect. Check your connection and Chrome notification permissions, then try again.'}
  finally{controls(false)}
  }

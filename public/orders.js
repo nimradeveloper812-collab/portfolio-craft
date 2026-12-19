@@ -61,6 +61,7 @@ export function monitor(refresh,open){
 }
 export function review(dialog){
  const id=location.hash.slice(8).toUpperCase()
+ let firstLoad=true,queued=null,polling=false
  let password='',timer,seen=new Set(),busy=false,filter='all',orders=[],alerts={}
  const original=document.title
  dialog.setAttribute('aria-label','Payment review')
@@ -83,7 +84,7 @@ export function review(dialog){
  </details></div>
  <div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
  <input class="transferSearch" type="search" aria-label="Search transfers" placeholder="Find sender, order ID or transaction reference">
- <div class="reviewList"></div>
+ <div class="actionResult" role="status"></div><div class="reviewList"></div>
  <div class="bankReminder">${I('shield',18)} Verify the credit in Meezan Bank before approving a request.</div>
  </div></div>`
  const find=s=>dialog.querySelector(s)
@@ -160,6 +161,7 @@ export function review(dialog){
  for(const row of visible){
  const card=document.createElement('section')
  card.dataset.order=row.id
+ if(row.id===id)card.classList.add('linkedOrder')
  const header=document.createElement('h3')
  header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
  card.append(header)
@@ -168,6 +170,20 @@ export function review(dialog){
  if(alerts.email||alerts.whatsapp)lines.push([alerts.email?'Email '+(row.email?'accepted':'unconfirmed'):'',alerts.whatsapp?'WhatsApp '+(row.whatsapp?'accepted':'unconfirmed'):''].filter(Boolean).join(' · '))
  for(const value of lines){
  const line=document.createElement('p');line.textContent=value;card.append(line)
+ }
+ if(row.push_state){
+ const state=row.push_state
+ const labels={sent:'Accepted by push service',sending:'Sending…',offline:'No phone connected',expired:'Reconnect your phone',failed:'Could not send',unknown:'Delivery unconfirmed'}
+ const badge=document.createElement('div')
+ badge.className='pushResult '+state
+ const detail=document.createElement('span')
+ detail.textContent='Mobile alert · '+(labels[state]||labels.failed)+' · '+pkTime(row.push_time)
+ badge.append(detail)
+ if(row.status==='pending'&&!['sent','sending'].includes(state)){
+ const retry=button('Retry alert',()=>run({action:'push-retry',id:row.id}))
+ badge.append(retry)
+ }
+ card.append(badge)
  }
  if(row.status==='approved'){
  const badge=document.createElement('strong')
@@ -234,10 +250,17 @@ export function review(dialog){
  window.removeEventListener('focus',poll)
  }
  async function run(data,quiet=false){
- if(busy)return
+ if(busy){
+ if(!quiet&&!queued&&polling&&data.action!=='list'){queued=data;error.textContent='Finishing refresh…'}
+ return
+ }
  busy=true
+ polling=quiet
+ const changing=data.action!=='list'
+ const lock=locked=>list.querySelectorAll('button').forEach(b=>b.disabled=locked)
+ if(changing)lock(true)
  refresh.disabled=true
- if(!quiet)error.textContent='Checking…'
+ if(!quiet)error.textContent=changing?'Processing request…':'Checking…'
  try{
  const result=await request({id,...data},password)
  if(!dialog.open||!list.isConnected){stopPolling();return}
@@ -252,7 +275,7 @@ export function review(dialog){
  for(const row of fresh)unread.add(row.id)
  incoming.hidden=!unread.size
  if(unread.size){
- const message=timer&&fresh.length?unread.size+' payment request'+(unread.size===1?'':'s')+' awaiting review · '+fresh.length+' new':waiting.length+' payment request'+(waiting.length===1?'':'s')+' pending review'
+ const message=timer&&fresh.length?waiting.length+' payment request'+(waiting.length===1?'':'s')+' awaiting review · '+fresh.length+' new':waiting.length+' payment request'+(waiting.length===1?'':'s')+' pending review'
  if(!timer||fresh.length||waiting.length!==seen.size)incoming.querySelector('strong').textContent=message
  }
  if(timer&&fresh.length){
@@ -273,8 +296,30 @@ export function review(dialog){
  error.textContent=''
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
- }catch(e){error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
- finally{busy=false;refresh.disabled=false}
+ if(firstLoad&&id){
+ const linked=list.querySelector('.linkedOrder')
+ if(linked){
+ linked.tabIndex=-1
+ linked.focus({preventScroll:true})
+ linked.scrollIntoView({block:'center'})
+ }else error.textContent='This request was not found. Check the order number.'
+ }
+ firstLoad=false
+ if(changing){
+ const changed=result.orders.find(row=>row.id===data.id)
+ const notice=find('.actionResult')
+ notice.textContent='DF-'+data.id+' · '+(data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the mobile alert status below'):changed?.status||'Review refreshed')
+ }
+ }catch(e){if(!list.isConnected||!dialog.open)return;error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
+ finally{
+ busy=false
+ refresh.disabled=false
+ if(changing)lock(false)
+ if(queued&&list.isConnected&&dialog.open){
+ const next=queued;queued=null
+ run(next)
+ }
+ }
  }
  refresh.onclick=()=>run({action:'list'})
  form.onsubmit=e=>{e.preventDefault();password=form.querySelector('input').value;form.reset();run({action:'list'})}
