@@ -1,4 +1,4 @@
-import {setupIssue,database,owner,customerId,submit,decide,notify} from '../lib/billing.js'
+import {setupIssue,database,checkStorage,owner,customerId,submit,decide,notify} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 
 export default async function orders(req,res){
@@ -14,11 +14,15 @@ export default async function orders(req,res){
  const {action,id,reference,method,sender,credit}=data
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
  const issue=setupIssue()
+ if(action==='ready'&&(!issue||issue==='owner_setup')){
+ try{await checkStorage()}catch{return reply(503,{error:'storage_unavailable'})}
+ if(!issue)return reply(200,{amount})
+ return reply(503,{error:'setup_required',storage:'connected'})
+ }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
  const admin=['list','approve','reject','retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
- if(action==='ready'){await sql`select id from billing_orders limit 1`;return reply(200,{amount})}
  if(admin){
  if(action!=='list'){
  if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
