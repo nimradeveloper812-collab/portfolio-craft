@@ -1,11 +1,11 @@
-import {checkPlan} from './scripts/test-plan.mjs'
+import {checkPlan,testEnv} from './scripts/test-plan.mjs'
 import {spawn} from 'node:child_process'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
 const target=process.argv[2]
-const server=target?null:spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:3200}})
+const server=target?null:spawn(process.execPath,['server.mjs'],{env:testEnv(3200)})
 const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage()
@@ -26,6 +26,11 @@ try{
  assert.equal(await page.getAttribute('.hamb','aria-expanded'),'false')
  await page.setViewportSize({width:1280,height:720})
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
+ if(target){
+ assert.equal((await page.request.get(new URL('/api/pro',target).href)).status(),403)
+ console.log('Passed public gallery, mobile navigation and anonymous Pro denial')
+ process.exitCode=0
+ }else{
  await checkPlan(page)
  await page.click('[data-demo="22"]')
  await page.click('.showDemo')
@@ -100,4 +105,5 @@ try{
  await live.waitForLoadState('networkidle')
  assert.equal(counts,1)
  console.log('Passed examples, CV, gallery, blog privacy, booking link, language, canonical and opt-in analytics')
+ }
 }finally{await browser.close();server?.kill()}

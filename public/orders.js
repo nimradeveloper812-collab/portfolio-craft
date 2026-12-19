@@ -15,6 +15,7 @@ export function browserSecret(){
 export const pending=()=>localStorage.getItem(pendingKey)
 export async function request(data,secret=browserSecret()){
  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify(data),signal:AbortSignal.timeout(16000)})
+ if(response.status===403&&['cancel','status','submit'].includes(data.action))throw Error('Use the original checkout browser with cookies enabled. Contact support with your order number before paying again.')
  if(data.action==='list'&&response.status===503){
  const {setting}=await response.json()
  const hint={database_url:'Check TURSO_DATABASE_URL.',database_credentials:'Check the Turso database credentials.',owner_setup:'Set BILLING_ADMIN_PASSWORD to at least 20 characters.'}[setting]

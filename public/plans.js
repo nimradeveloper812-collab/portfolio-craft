@@ -19,7 +19,7 @@ function device(){
 export function active(){return !!account.tools&&account.expiry>Date.now()}
 export function savedLicense(){try{return localStorage.getItem(storageKey)}catch{return null}}
 export async function activate(key,onExpire){
- if(!/^DF4\.[a-f0-9]{64}$/.test(key)&&!/^DF[123]\.[\w.-]{90,175}$/.test(key))throw Error('Please reopen your private approval link.')
+ if(!/^DF4\.[a-f0-9]{64}$/.test(key))throw Error('An approved payment is required. Contact support with your order number.')
  const response=await fetch('/api/pro',{method:'POST',headers:{Authorization:'Bearer '+device()+':'+key},cache:'no-store',signal:AbortSignal.timeout(9000)})
  if(response.status===403){
  if(account.tools&&savedLicense()===key){
@@ -27,7 +27,7 @@ export async function activate(key,onExpire){
  Object.assign(account,{tools:null,expiry:0,receipt:null})
  onExpire()
  }
- throw Error('This link expired or belongs to a different browser. Open it in the browser you used at checkout.')
+ throw Error('No active approval found for this browser. Check your payment status in the original checkout browser.')
  }
  if(!response.ok)throw Error('Could not verify your membership. Please try again.')
  const {expiry,receipt}=await response.json()
@@ -149,7 +149,7 @@ export function checkout(dialog,why,refresh){
  <div class="totalLine">Amount to send <strong>PKR 553</strong></div></div>
  <div class="notice">${I('eye',17)} <div>${title?'Match the name and number before paying. Stop if either differs.':'Confirm the account title with support before sending.'} For Raast, use the IBAN where supported. Branch · Meezan Digital Centre.</div></div>
  <button type="button" class="primary" data-step="1">I’ve made the transfer ${I('next',17)}</button>
- <p class="reviewHint">Manual review within 24 hours · Keep this browser</p></div>`:step===1?`
+ <p class="reviewHint">Manual review within 24 hours. Pro unlocks only after approval. Keep cookies enabled and save your order number.</p></div>`:step===1?`
  <h2 tabindex="-1">Confirm your transfer</h2>
  <p>We use these details to match your payment to our bank statement. No screenshot or message needed.</p>
  <form id="receiptForm">
@@ -193,8 +193,13 @@ export function checkout(dialog,why,refresh){
  if(step===0){
  const box=find('.bankDetails'),note=find('.availability'),save=find('.saveOrder')
  save.hidden=true
- request({action:'ready'}).then(data=>{
+ request({action:'ready'}).then(async data=>{
  if(data.amount!==amount)throw Error()
+ const verified=await request({action:'check-browser'}).catch(()=>null)
+ if(!verified?.available){
+ note.textContent='Checkout unavailable in this browser. Enable cookies and use your original browser, then reopen checkout. Do not transfer funds yet.'
+ return
+ }
  note.remove();box.hidden=false;save.hidden=false
  }).catch(()=>{note.textContent='Checkout is temporarily unavailable. Please do not transfer funds. You can still use all five free designs.'})
  }

@@ -1,9 +1,17 @@
-import {sign} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {randomBytes} from 'node:crypto'
+import {readFileSync,mkdtempSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import assert from 'node:assert/strict'
+const password=randomBytes(24).toString('hex')
+export function testEnv(PORT){
+ return {...process.env,PORT,HOST:'127.0.0.1',VERCEL:'',TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',
+ BILLING_SQLITE_FILE:join(mkdtempSync(join(tmpdir(),'devfolio-plan-')),'orders.db'),
+ BILLING_ADMIN_PASSWORD:password,RESEND_API_KEY:'',WA_TOKEN:''}
+}
 export async function checkPlan(page){
  const root=new URL(page.url()).origin
- if(!['http://127.0.0.1:3199','http://127.0.0.1:3200','https://portfolio-craft-alpha.vercel.app'].includes(root))throw Error('Unrecognized test target')
+ if(!['http://127.0.0.1:3199','http://127.0.0.1:3200'].includes(root))throw Error('Use scripts/test-free-access.mjs for live sites')
  assert.equal((await page.request.get(root+'/api/pro')).status(),403)
  await page.click('[data-tier=free]')
  assert.equal(await page.locator('.card:visible').count(),5)
@@ -15,7 +23,6 @@ export async function checkPlan(page){
  await page.waitForFunction(()=>document.querySelector('.bankDetails:not([hidden])')||document.querySelector('.availability')?.textContent.includes('unavailable'))
  assert.ok(await page.locator('.checkout').evaluate(el=>el.scrollWidth<=el.clientWidth))
  assert.equal(await page.locator('input[name=license]').count(),0)
- const device=await page.evaluate(()=>localStorage.getItem('devfolio.device'))
  await page.click('.checkout [data-act=close]')
  await page.click('[data-tier=free]')
  await page.click('[data-act="use:0"]')
@@ -40,9 +47,18 @@ export async function checkPlan(page){
  assert.match(await page.textContent('.proNote h4'),/Photo gallery/)
  await page.click('.proNote button')
  await page.waitForSelector('dialog.checkout')
- const expiry=Date.now()+600000
- const sig=sign(null,Buffer.from('DF1.'+device+'.'+expiry),readFileSync('.owner/signing.pem')).toString('base64url')
- await page.goto(root+'/?edit#membership=DF1.'+expiry+'.'+sig)
+ await page.waitForSelector('.bankDetails:not([hidden])')
+ const id=(await page.textContent('.orderNumber b')).slice(3)
+ await page.click('[data-step="1"]')
+ await page.fill('[name=sender]','Local Tester')
+ await page.selectOption('[name=method]','Raast')
+ await page.fill('[name=reference]','LOCAL12345')
+ await page.click('#receiptForm .primary')
+ await page.waitForSelector('#checkStatus')
+ const approval=await page.request.post(root+'/api/orders',{headers:{Authorization:'Bearer '+password},data:{
+ action:'approve',id,credit:'TEST12345',confirmed:true,paidOn:new Date().toISOString().slice(0,10)}})
+ assert.equal(approval.status(),200)
+ await page.click('#checkStatus')
  await page.waitForSelector('.checkout .activeMark')
  await page.click('.checkout [data-act=close]')
  await page.click('[data-act="open:Media"]')

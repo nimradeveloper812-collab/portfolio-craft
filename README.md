@@ -22,7 +22,7 @@ If you open the sample editor directly, select **Start with my details** to repl
 
 ## Browser storage
 
-All portfolio drafts, uploaded photos and attached CV PDFs are saved locally inside this browser using IndexedDB (`devfolio-drafts`), and favorite templates are stored in `localStorage`. No account is required. Pro verification sends the browser code and signed key to the server. Portfolio content stays in the browser. Clearing site data removes your saved draft, or you can remove it anytime from **Settings → Clear saved draft**. Download your HTML file before switching browsers or devices.
+All portfolio drafts, uploaded photos and attached CV PDFs are saved locally inside this browser using IndexedDB (`devfolio-drafts`), and favorite templates are stored in `localStorage`. No account is required. Pro verification checks a browser cookie and customer token against an active, approved order. Legacy signed links cannot activate Pro. Portfolio content stays in the browser. Clearing site data removes your draft and may prevent access to your paid plan. Save a backup before switching browsers or devices.
 
 ### Editable backups
 
@@ -36,7 +36,7 @@ Career includes employment history and multiple qualifications. Services include
 
 ## Testing
 
-With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the local static server on port 3199 and write `landing.png`, `gallery.png`, `welcome.png`, `desktop.png`, `editor.png` and `phone.png`. You can also run `node test-hosted.mjs` for a local integration test with the API. The full owner tests require the local signing key to issue short-lived test credentials. Run `npm run test:billing` for isolated approval tests using a temporary SQLite database.
+With Chrome installed, run `npm ci` followed by `npm test`. Run `node test-hosted.mjs` for a local integration test with the API. Local tests approve test purchases in a temporary SQLite database. Run `npm run test:billing` for pending, rejected, approved, browser binding and expiry checks. Passing a public URL to test-hosted runs only anonymous checks.
 
 ## Hosting
 

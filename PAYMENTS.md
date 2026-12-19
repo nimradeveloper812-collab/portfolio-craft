@@ -28,6 +28,8 @@
 
 ## 3. Aap roz kya karein
 
+Pro access sirf admin dashboard mein approved, active payment record se milta hai. Purane membership links se activation band hai. Browser cookies ya site data clear karne se access ruk sakta hai. Customer ko dobara payment karne se pehle original browser aur order number check karne ko kahein. Nayi renewal ki approval tak pehle se paid period chalta rahega.
+
 1. [Admin page](https://portfolio-craft-alpha.vercel.app/#review=) bookmark karein ya **Open Devfolio Admin.cmd** kholein. Sirf aapka owner password accept hoga. Admin panel open rakhein aur **Enable desktop alerts** par browser permission dein. Tab title mein pending count aayega. Browser sleep, notifications block ya tab band ho to desktop alert miss ho sakta hai. Din mein regularly pending list khud check karein.
 2. Har pending request ke liye Meezan app mein **received / credited** transaction check karein. Sender, PKR 553, time aur available reference match karein. Customer reference aur bank ka credit number alag ho sakte hain. Agar clear match na ho to pending rakhein. Sirf submitted ID ya notification se approve na karein.
 3. Meezan statement se credit ki date select karein aur **Unique Meezan credit reference** mein transaction number daalein. **Approve transfer** dabayein aur confirmation check karein. Database ek hi credit reference ko dobara accept nahi karta. Customer ko koi reply bhejne ki zaroorat nahi hai.

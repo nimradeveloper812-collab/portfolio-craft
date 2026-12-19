@@ -1,10 +1,10 @@
-import {checkPlan} from './scripts/test-plan.mjs'
+import {checkPlan,testEnv} from './scripts/test-plan.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {unlink} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:3199},stdio:'inherit'})
+const server=spawn(process.execPath,['server.mjs'],{env:testEnv(3199),stdio:'inherit'})
 const png1x1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')
 let browser
 try{

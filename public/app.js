@@ -652,23 +652,10 @@ async function start(){
  }
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
  }
- async function receiveMembership(){
+ function receiveMembership(){
  if(!location.hash.startsWith('#membership='))return
- const key=location.hash.slice(12)
  window.history.replaceState({},'',location.pathname+location.search)
- try{
- if(active()&&Number(key.split('.')[1])<account.expiry)throw Error('A newer membership is already active here.')
- await activate(key,refreshPlan)
- if(account.receipt?.order===localStorage.getItem('devfolio.checkoutId')){
- localStorage.removeItem('devfolio.checkoutId')
- localStorage.removeItem('devfolio.receipt')
- localStorage.removeItem('devfolio.awaiting')
- }
- refreshPlan()
- upgrade('approved')
- }catch(error){
- modal('Unable to open membership','<p>'+esc(error.message)+'</p><p>Open the original link in the same browser you used to pay. Contact support with your order number if you need help.</p>','Close',()=>dialog.close())
- }
+ toast('Membership links are retired. Check Pro in your original checkout browser or contact support with your order number.')
  }
  window.addEventListener('storage',async event=>{
  if(event.key!=='devfolio.license'||!event.newValue||event.newValue!==savedLicense())return
@@ -676,7 +663,7 @@ async function start(){
  await activate(event.newValue,refreshPlan)
  refreshPlan()
  if(dialog.open&&dialog.classList.contains('checkout'))upgrade('approved')
- }catch{toast('Reopen your membership link to check access.')}
+ }catch{toast('Check your payment status in the original checkout browser.')}
  })
  window.addEventListener('hashchange',receiveMembership)
  await receiveMembership()

@@ -1,5 +1,6 @@
-import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,notify,cancelMembership} from '../lib/billing.js'
+import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
 import {amount} from '../public/price.js'
+import {billingBrowser} from '../lib/browser.js'
 
 export default async function orders(req,res){
  res.setHeader('Cache-Control','private, no-store')
@@ -16,7 +17,7 @@ export default async function orders(req,res){
  const issue=setupIssue()
  if(action==='ready'&&(!issue||issue==='owner_setup')){
  try{await checkStorage()}catch(e){return reply(503,{error:'storage_unavailable',storage:await storageIssue(e)})}
- if(!issue)return reply(200,{amount})
+ if(!issue){billingBrowser(req,res,true);return reply(200,{amount})}
  return reply(503,{error:'setup_required',storage:'connected'})
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
@@ -30,9 +31,10 @@ export default async function orders(req,res){
  const [row]=await sql`select * from billing_orders where id=${id} and status='pending'`
  if(row)await notify(sql,row)
  }else{
- if(action==='approve'&&(!data.confirmed||!/^[-A-Z0-9]{5,48}$/.test(credit)))return reply(400,{})
+ if(action==='approve'&&(data.confirmed!==true||typeof credit!=='string'||!/^[-A-Z0-9]{5,48}$/.test(credit)))return reply(400,{})
  const paidOn=data.paidOn
- if(action==='approve'&&paidOn!==undefined){
+ if(action==='approve'){
+ if(typeof paidOn!=='string')return reply(400,{})
  const day=Date.parse(paidOn+'T00:00:00Z')
  if(!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)||!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==paidOn||day>Date.now()+18000000)return reply(400,{})
  }
@@ -55,14 +57,19 @@ export default async function orders(req,res){
  }})
  }
  const customer=customerId(secret)
- if(!customer||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
+ if(!customer)return reply(400,{})
+ const browser=billingBrowser(req,res)
+ if(!await matchesBrowser(sql,customer,browser))return reply(403,{error:'browser_required'})
+ if(action==='check-browser')return reply(browser?200:403,{available:!!browser})
+ if(typeof id!=='string'||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
  if(action==='cancel'){
  const term=await cancelMembership(id,customer)
  return term?reply(200,term):reply(404,{})
  }
  if(action==='submit'){
  if(data.amount!==amount||typeof sender!=='string'||!/^[-\p{L}\p{M} .’']{2,65}$/u.test(sender)||!['JazzCash','Easypaisa','SadaPay','NayaPay','Raast','Other bank'].includes(method)||typeof reference!=='string'||!/^[A-Z0-9][A-Z0-9-]{4,47}$/.test(reference))return reply(400,{})
- await submit(sql,data,customer,req.headers['x-real-ip']||req.socket.remoteAddress,amount)
+ if(!browser)return reply(403,{error:'browser_required'})
+ await submit(sql,data,customer,req.headers['x-real-ip']||req.socket.remoteAddress,amount,browser)
  }else if(action!=='status')return reply(400,{})
  const [row]=await sql`select status,expiry from billing_orders where id=${id} and customer=${customer}`
  return reply(row?200:404,row||{})
