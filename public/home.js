@@ -131,7 +131,7 @@ export function home({brand,hasDraft,render,begin}){
  <p><a href="/portfolio-project-examples.html">Write a project description with examples →</a></p>${cta(create)}
  </section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
- <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
+ <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><a href="/privacy.html">Privacy</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
  catalogObserver=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
  if(!isIntersecting||!target.isConnected)continue

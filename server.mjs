@@ -1,5 +1,7 @@
 import orders from './api/orders.js'
 import pro from './api/pro.js'
+import region from './api/ad-region.js'
+import {readFileSync} from 'node:fs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 
@@ -9,14 +11,17 @@ const headers={
  'X-Content-Type-Options':'nosniff',
  'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
 }
+const guidePolicy=JSON.parse(readFileSync('vercel.json','utf8')).headers.find(rule=>rule.source.includes(':guide')).headers[0].value
 
 http.createServer(async(req,res)=>{
  const send=(body,status=200,type='text/plain; charset=utf-8')=>{
-  res.writeHead(status,{...headers,'Content-Type':type})
+  const guide=['/student-portfolio-guide.html','/free-portfolio-templates.html'].includes(req.url.split('?')[0])
+  res.writeHead(status,{...headers,...(guide?{'Content-Security-Policy':guidePolicy}:{}),'Content-Type':type})
   res.end(body)
  }
  try{
   const path=new URL(req.url,'http://localhost').pathname
+  if(path==='/api/ad-region')return region(req,res)
   if(path==='/api/orders')return orders(req,res)
   if(path==='/api/pro')return pro(req,res)
   if(path==='/'||path==='/index.html'){
