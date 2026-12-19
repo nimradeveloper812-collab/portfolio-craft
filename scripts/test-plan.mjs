@@ -22,10 +22,16 @@ export async function checkPlan(page){
  await page.fill('dialog [name=name]','Free Test')
  await page.fill('dialog [name=role]','Analyst')
  await page.click('dialog .primary')
- await page.click('[data-act="open:Highlights"]')
+ await page.click('[data-act="open:Career"]')
  assert.equal(await page.getAttribute('.foot .primary','data-act'),'open:Links')
  await page.click('.foot .primary')
- assert.equal(await page.getAttribute('.foot .outline','data-act'),'open:Highlights')
+ assert.equal(await page.getAttribute('.foot .outline','data-act'),'open:Career')
+ assert.equal(await page.locator('.tabPro').count(),3)
+ for(const tab of ['Services','Highlights']){
+ await page.click('[data-act="open:'+tab+'"]')
+ await page.waitForSelector('.proNote button')
+ assert.equal(await page.locator('#fields [data-act^="add:"]').count(),0)
+ }
  const download=page.waitForEvent('download')
  await page.click('#download')
  const html=readFileSync(await (await download).path(),'utf8')

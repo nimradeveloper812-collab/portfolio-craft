@@ -15,6 +15,7 @@ try{
  for(const card of await cards.all()){
  const name=(await card.locator('h3').last().innerText()).toLowerCase().replaceAll(' ','-')
  assert.match(name,/^(developer|studio|bento|folio-cv|executive)$/)
+ if(process.argv[2]&&process.argv[2]!==name)continue
  await card.scrollIntoViewIfNeeded()
  await card.locator('.canvas article').waitFor({state:'attached'})
  await page.addStyleTag({content:'.card:has(.capture){position:fixed!important;top:0;left:0;width:1000px!important;z-index:9999;transform:none!important;transition:none!important}.capture{padding:0!important}.capture .mini{border-radius:0}.capture .tier,.capture .overlay{display:none!important}'})

@@ -8,7 +8,7 @@ Devfolio is a no-code portfolio builder with 30 customizable templates, live pre
 
 ## Plans and payments
 
-Free includes Studio, Developer, Bento, Folio CV and Executive with credited HTML export. Pro includes all 30 designs, unbranded export, media, booking links, printable résumés, metadata and optional analytics. The monthly price is US$2 with a fixed local settlement of PKR 553.
+Free includes Studio, Developer, Bento, Folio CV and Executive with credited HTML export. The other 25 templates show sample content until Pro is approved. Pro unlocks services, testimonials, highlights, all 30 designs, unbranded export, media, booking links, printable résumés, metadata and optional analytics. The monthly price is US$2 with a fixed local settlement of PKR 553. Expired drafts retain their content. Free exports omit paid sections.
 
 Read the [payment setup and daily review guide](PAYMENTS.md). Customers submit transfer details on the site. The owner verifies the actual credit in Meezan Bank and approves in the private review dashboard. Checkout stays unavailable until the billing database and owner password are configured. Existing signed licenses remain valid until expiry. Keep the private .owner directory offline for legacy records.
 

@@ -21,7 +21,14 @@ export function savedLicense(){try{return localStorage.getItem(storageKey)}catch
 export async function activate(key,onExpire){
  if(!/^DF4\.[a-f0-9]{64}$/.test(key)&&!/^DF[123]\.[\w.-]{90,175}$/.test(key))throw Error('Please reopen your private approval link.')
  const response=await fetch('/api/pro',{method:'POST',headers:{Authorization:'Bearer '+device()+':'+key},cache:'no-store',signal:AbortSignal.timeout(9000)})
- if(response.status===403)throw Error('This link expired or belongs to a different browser. Open it in the browser you used at checkout.')
+ if(response.status===403){
+ if(account.tools&&savedLicense()===key){
+ clearTimeout(timeout)
+ Object.assign(account,{tools:null,expiry:0,receipt:null})
+ onExpire()
+ }
+ throw Error('This link expired or belongs to a different browser. Open it in the browser you used at checkout.')
+ }
  if(!response.ok)throw Error('Could not verify your membership. Please try again.')
  const {expiry,receipt}=await response.json()
  if(expiry<=Date.now())throw Error('Check your device clock or renew your plan.')
@@ -43,11 +50,11 @@ export function pricing(){
  <div class="planTitle"><span>PRICING</span><h2>Start free. Upgrade when you’re ready.</h2><p>No sign-up or automatic charges. Your work stays in your browser.</p></div>
  <div class="planGrid"><div class="priceCard"><h3>Free</h3><p>For your first portfolio</p>
  <strong>$0</strong> <small>forever</small>
- ${items(['5 portfolio templates','Projects, skills and experience','CV upload and contact links','HTML download with Devfolio credit'])}
+ ${items(['5 editable templates · 25 sample previews','Projects, skills, education and experience','CV upload and contact links','HTML download with Devfolio credit'])}
  <button class="outline" data-act="begin">Open builder ${I('next')}</button></div>
  <div class="priceCard featured"><h3>${I('spark',22)} Pro</h3><p>For job seekers and freelancers</p>
  <strong>$2</strong> <small>USD / month · PKR 553</small>
- ${items(['All 30 templates and no Devfolio credit','Photo gallery, blog and booking links','Printable PDF résumé','Custom URL metadata and optional analytics'])}
+ ${items(['All 30 editable templates · no Devfolio credit','Services, testimonials and career highlights','Photo gallery, blog and booking links','Printable PDF résumé','Custom URL metadata and optional analytics'])}
  <button class="primary" data-act="upgrade">${active()?'Manage Pro':'Get Pro'} ${I('next')}</button></div></div>
  <p class="payHow">Pay PKR 553 by bank transfer. Manual review within 24 hours.</p>
  </section>`
@@ -114,6 +121,7 @@ export function checkout(dialog,why,refresh){
  <div class="billSide">
  <div class="orderLabel">${managing?'YOUR PLAN':'ORDER SUMMARY'}</div>
  <div class="billProduct"><span>${I('spark',22)}</span><div><strong>Devfolio Pro</strong><p>1 month · Manual renewal</p></div></div>
+ ${managing?'':'<p class="checkoutBenefits">All 30 designs, unbranded websites, services, testimonials, highlights, media, PDF résumé and analytics.</p>'}
  <div class="benefits">${items(['30 professional templates','Website export without branding','PDF résumé, gallery and blog','Booking links and analytics'])}</div>
  <div class="billTotal">${managing?'Monthly price':'Total due'}<strong>PKR 553</strong></div>
  ${orderNumber?`<div class="orderNumber">Order <b>DF-${orderNumber}</b></div>`:''}

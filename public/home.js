@@ -62,7 +62,8 @@ const faq=[
  ['Can I download my portfolio website for free?', 'Yes. Choose Studio, Developer, Bento, Folio CV or Executive and select Download. You get a single HTML file with Devfolio branding. Open it in a browser to review it offline.'],
  ['How do I get a public portfolio link?', 'Download your site, rename the file index.html and upload it to a static website host. Your host provides the public link. The address of the Devfolio editor opens a local draft and cannot be shared as your portfolio.'],
  ['Can I edit my portfolio on another device?', 'In Settings, choose Save backup. On your other device, use Restore backup at the bottom of this page and select the JSON file. Keep backups private. They include drafts and attachments, and do not transfer a Pro license.'],
- ['What can I build for free?', 'Create and download a website with any of 5 free designs, your projects, skills, contact details and attached CV. Preview all 30 templates before choosing.'],
+ ['What can I build for free?', 'Personalize 5 designs with your projects, skills, education, experience, contact details and CV. Free downloads include a Devfolio credit. The other 25 designs are sample previews until Pro is approved.'],
+ ['What happens to my Pro sections when my plan ends?', 'Your draft keeps your services, testimonials, highlights, gallery and blog. These sections stay hidden on Free. Renew Pro to edit or export them again. Save a private backup before switching devices.'],
  ['How does Pro work?', 'Transfer PKR 553 to Meezan Bank and submit your sender name and transaction ID here. We review your payment within 24 hours. Once approved, Pro unlocks in this browser for one month. Renewal is manual.'],
  ['Can I get a receipt or request a refund?', 'For new payments, open Manage Pro after activation to download your receipt. Contact support with your order number for a refund request. We review each request individually.'],
  ['How do I cancel Pro?', 'Open Manage Pro in the browser you used for payment, select Cancel subscription and confirm. You keep Pro until the date shown. Renewals are manual and there are no automatic charges.'],
@@ -157,7 +158,7 @@ export function home({brand,hasDraft,render,begin}){
  function demoPreview(){
  const name=trial?.querySelector('input').value.trim()||''
  const canvas=preview.querySelector('.canvas')
- canvas.innerHTML=render(styles[chosen],chosen,name)
+ canvas.innerHTML=render(styles[chosen],chosen,paid(styles[chosen].layout)&&!active()?'':name)
  $('.windowBar b').textContent=canvas.querySelector('h1 b')?.textContent||styles[chosen].title
  preview.dataset.act='demo:'+chosen
  preview.setAttribute('aria-label','Preview '+styles[chosen].title+' example')
