@@ -13,11 +13,12 @@ export default async function orders(req,res){
  if(!data||JSON.stringify(data).length>2000)return reply(400,{})
  const {action,id,reference,method,sender,credit}=data
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
- if(!configured())return reply(503,{})
+ if(!configured())return reply(503,{error:'setup_required'})
+ const admin=['list','approve','reject','retry'].includes(action)
+ if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
  if(action==='ready'){await sql`select id from billing_orders limit 1`;return reply(200,{amount})}
- if(['list','approve','reject','retry'].includes(action)){
- if(!owner(secret))return reply(403,{})
+ if(admin){
  if(action!=='list'){
  if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
  if(action==='retry'){
@@ -29,7 +30,11 @@ export default async function orders(req,res){
  }
  }
  const orders=await sql`select id,submitted,sender,method,reference,amount,credit,status,email,whatsapp,expiry from billing_orders order by (id=${id||''}) desc,(status='pending') desc,submitted desc limit 200`
- return reply(200,{orders})
+ const env=process.env
+ return reply(200,{orders,alerts:{
+ email:Boolean(env.RESEND_API_KEY&&env.BILLING_FROM),
+ whatsapp:Boolean(env.WA_TOKEN&&env.WA_PHONE_ID&&env.WA_VERSION&&env.WA_TEMPLATE)
+ }})
  }
  const customer=customerId(secret)
  if(!customer||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})

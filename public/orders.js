@@ -75,6 +75,10 @@ export function review(dialog){
  const button=(label,fn)=>{const b=document.createElement('button');b.className='outline';b.textContent=label;b.onclick=fn;return b}
  if(window.Notification?.permission==='default')list.append(button('Enable desktop alerts',async()=>{await Notification.requestPermission();run({action:'list'})}))
  list.append(button('Refresh',()=>run({action:'list'})))
+ const channels=document.createElement('p')
+ const state=enabled=>enabled?'configured':'not set up'
+ channels.textContent='Desktop alerts · '+(window.Notification?.permission||'unsupported')+'  /  Email · '+state(result.alerts?.email)+'  /  WhatsApp · '+state(result.alerts?.whatsapp)
+ list.append(channels)
  if(!result.orders.length)list.append(' No transfers yet.')
  for(const row of result.orders){
  const card=document.createElement('section')

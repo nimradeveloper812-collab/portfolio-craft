@@ -7,8 +7,13 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const dir=mkdtempSync(join(tmpdir(),'dfsqlite-'))
 const admin=randomBytes(24).toString('hex')
-const start=()=>spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'3267',VERCEL:'',TURSO_DATABASE_URL:'',BILLING_SQLITE_FILE:join(dir,'orders.db'),BILLING_ADMIN_PASSWORD:admin,RESEND_API_KEY:'',WA_TOKEN:''},stdio:'inherit'})
-let store=start()
+const start=()=>new Promise((resolve,reject)=>{
+ const child=spawn(process.execPath,['server.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'3267',VERCEL:'',TURSO_DATABASE_URL:'',BILLING_SQLITE_FILE:join(dir,'orders.db'),BILLING_ADMIN_PASSWORD:admin,RESEND_API_KEY:'',WA_TOKEN:''},stdio:['ignore','pipe','inherit']})
+ child.once('error',reject)
+ child.once('exit',code=>reject(Error('Test server stopped: '+code)))
+ child.stdout.once('data',()=>resolve(child))
+})
+let store=await start()
 let browser
 try{
  browser=await chromium.launch({channel:'chrome'})
@@ -34,8 +39,7 @@ try{
  assert.equal((await buyer.request.post(root+'api/orders',{data:{action:'approve',id,credit:'TX12345',confirmed:true}})).status(),403)
  const stopped=new Promise(resolve=>store.once('exit',resolve))
  store.kill();await stopped
- store=start()
- await new Promise(resolve=>store.stdout?.once('data',resolve)||setTimeout(resolve,1200))
+ store=await start()
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('#checkStatus')
