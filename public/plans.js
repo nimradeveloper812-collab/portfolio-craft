@@ -98,7 +98,7 @@ const copyRow=(label,value)=>`<div class="codeLine"><div>${label}<b>${value}</b>
 export function checkout(dialog,why,refresh){
  const code=device()
  const order=getOrder()
- let reference=''
+ let reference='',draft=null
  let sent=!!pendingOrder()
  let step=why==='rejected'?4:sent?2:active()?3:0
  const jump=(n,label)=>`<button type="button" class="jump" data-step="${n}">${label}</button>`
@@ -107,6 +107,7 @@ export function checkout(dialog,why,refresh){
  const help=()=>chat('Devfolio Pro payment help | Order DF-'+(step===3&&account.receipt?account.receipt.order:order))
  let expires=active()?datePK(account.expiry):''
  const justApproved=why==='approved'
+ dialog.setAttribute('aria-label','Devfolio Pro billing')
  dialog.className='checkout'
  const find=selector=>dialog.querySelector(selector)
  function draw(){
@@ -122,7 +123,7 @@ export function checkout(dialog,why,refresh){
  <div class="orderLabel">${managing?'YOUR PLAN':'ORDER SUMMARY'}</div>
  <div class="billProduct"><span>${I('spark',22)}</span><div><strong>Devfolio Pro</strong><p>1 month · Manual renewal</p></div></div>
  ${managing?'':'<p class="checkoutBenefits">All 30 designs, unbranded websites, services, testimonials, highlights, media, PDF résumé and analytics.</p>'}
- <div class="benefits">${items(['30 professional templates','Website export without branding','PDF résumé, gallery and blog','Booking links and analytics'])}</div>
+ <div class="benefits">${items(['30 designs, services and testimonials','Website export without branding','Highlights, PDF résumé, gallery and blog','Booking links and analytics'])}</div>
  <div class="billTotal">${managing?'Monthly price':'Total due'}<strong>PKR 553</strong></div>
  ${orderNumber?`<div class="orderNumber">Order <b>DF-${orderNumber}</b></div>`:''}
  <div class="billTerms">${I('calendar',17)}<div><b>No automatic charges</b><p>${expires?'Current access ends '+expires+'. A renewal adds one month.':'Your month starts when we approve the transfer.'}</p></div></div>
@@ -155,7 +156,7 @@ export function checkout(dialog,why,refresh){
  <form id="receiptForm">
  <label>Sender’s name<input required maxlength="65" name="sender" placeholder="As shown on the transfer"></label>
  <label>Sent from<select name="method">${['JazzCash','Easypaisa','Raast','SadaPay','NayaPay','Other bank'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
- <label>Transaction ID<input required maxlength="48" name="reference" value="${reference}" placeholder="Reference from your app" autocomplete="off" spellcheck="false"></label>
+ <label>Transaction ID<input required maxlength="48" name="reference" placeholder="Reference from your app" autocomplete="off" spellcheck="false"></label>
  <small role="alert"></small>
  <div class="notice">${I('eye',17)} ${warning} Your transfer details are stored for payment review.</div>
  <button class="primary">Submit for review ${I('next',17)}</button>
@@ -181,7 +182,11 @@ export function checkout(dialog,why,refresh){
  }
  if(find('.saveOrder')&&step===4)find('.saveOrder').remove()
  if(find('.saveOrder'))find('.saveOrder').onclick=()=>saveDocument(orderNumber,managing?proof:null)
- dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;draw()})
+ dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+ const form=find('#receiptForm')
+ if(form){if(form.querySelector('button').disabled)return;draft=new FormData(form)}
+ step=+b.dataset.step;draw()
+ })
  dialog.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{
  const range=document.createRange()
@@ -205,6 +210,7 @@ export function checkout(dialog,why,refresh){
  }
  if(step===1){
  const form=find('#receiptForm')
+ if(draft)for(const [key,value] of draft)form.elements.namedItem(key).value=value
  form.onsubmit=async e=>{
  e.preventDefault()
  const button=form.querySelector('button')
@@ -214,7 +220,7 @@ export function checkout(dialog,why,refresh){
  reference=form.elements.reference.value.trim().toUpperCase()
  if(!validReference(reference)||sender.length<2)throw Error('Enter the sender’s name and a reference of 5–48 letters, numbers or hyphens.')
  await submit({id:order,reference,sender,method})
- sent=true;step=2
+ draft=null;sent=true;step=2
  if(form.isConnected)draw()
  }catch(err){form.querySelector('small').textContent=err.message}
  finally{button.disabled=false}

@@ -62,6 +62,7 @@ export function review(dialog){
  const id=location.hash.slice(8).toUpperCase()
  let password='',timer,seen=new Set(),busy=false,filter='all',orders=[],alerts={}
  const original=document.title
+ dialog.setAttribute('aria-label','Payment review')
  dialog.className='checkout adminReview'
  dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">${I('close',18)}</button></div>
  <div class="reviewBody">
@@ -70,6 +71,7 @@ export function review(dialog){
  <p role="alert"></p>
  <div class="reviewPanel" hidden>
  <div class="syncStatus"></div>
+ <div class="summaryGrid" aria-label="Payment overview"></div>
  <div class="alertSettings"><strong>Payment alerts</strong><div class="channels"></div><p class="alertNote" role="status"></p>
  <details><summary>Email &amp; WhatsApp setup</summary>
  <p>For alerts when this page is closed, add the following secrets in <a href="https://vercel.com/nimradeveloper812-collabs-projects/portfolio-craft/settings/environment-variables" target="_blank" rel="noopener">Vercel Production</a> and redeploy.</p>
@@ -108,11 +110,28 @@ export function review(dialog){
  box.append(action)
  }
  }
- const matches=(row,key)=>key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
+ let previousOverdue=0
+ const overdue=row=>row.status==='pending'&&Date.now()-row.submitted>=86400000
+ const matches=(row,key)=>(key==='overdue'&&overdue(row))||key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
  const search=find('.transferSearch')
  const edits=new Map()
  search.oninput=()=>draw()
+ function overview(){
+ previousOverdue=orders.filter(overdue).length
+ const metrics=[['pending','To review'],['overdue','Waiting 24h+'],['expiring','Ending in 3 days'],['cancelled','Cancelled']]
+ find('.summaryGrid').replaceChildren(...metrics.map(([key,label])=>{
+ const count=orders.filter(o=>matches(o,key)).length
+ const item=button(label,()=>{search.value='';filter=key;draw();find('.reviewFilters').scrollIntoView({block:'nearest'})})
+ const number=document.createElement('strong')
+ number.textContent=count
+ item.prepend(number)
+ item.classList.toggle('late',key==='overdue'&&count>0)
+ item.setAttribute('aria-pressed',String(filter===key&&!search.value))
+ return item
+ }))
+ }
  function draw(){
+ overview()
  for(const section of list.querySelectorAll('section[data-order]')){
  const fields=section.querySelectorAll('input')
  if(fields.length)edits.set(section.dataset.order,[fields[0].value,fields[1].value])
@@ -121,7 +140,7 @@ export function review(dialog){
  const results=orders.filter(o=>[o.sender,'DF-'+o.id,o.reference,o.method,o.paid_on].join(' ').toLowerCase().includes(query))
  const tabs=find('.reviewFilters')
  tabs.replaceChildren()
- for(const key of ['all','pending','approved','active','expiring','expired','cancelled','renewed','rejected']){
+ for(const key of ['all','pending','overdue','approved','active','expiring','expired','cancelled','renewed','rejected']){
  const count=results.filter(o=>matches(o,key)).length
  const tab=button((key==='all'?'All':key==='expiring'?'Ends in 3 days or less':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
  tab.setAttribute('aria-pressed',String(filter===key))
@@ -140,6 +159,7 @@ export function review(dialog){
  const header=document.createElement('h3')
  header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
  card.append(header)
+ if(overdue(row)){header.append(' · Waiting 24h+');header.classList.add('late')}
  const lines=[row.sender+' · '+row.method+' · '+row.reference,'Submitted · '+pkTime(row.submitted)]
  if(alerts.email||alerts.whatsapp)lines.push([alerts.email?'Email '+(row.email?'accepted':'unconfirmed'):'',alerts.whatsapp?'WhatsApp '+(row.whatsapp?'accepted':'unconfirmed'):''].filter(Boolean).join(' · '))
  for(const value of lines){
@@ -216,7 +236,7 @@ export function review(dialog){
  if(quiet&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){sync.textContent=waiting.length+' pending · Refresh after review';return}
  error.textContent=''
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
- if(!quiet||JSON.stringify(orders)!==JSON.stringify(result.orders)){orders=result.orders;draw()}
+ if(!quiet||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){orders=result.orders;draw()}
  }catch(e){error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
  finally{busy=false;refresh.disabled=false}
  }

@@ -1,0 +1,7 @@
+
+main .resources{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:44px 0 16px;padding:24px;border-radius:18px;background:#f5f4ff;border:1px solid #ded9f6;font:600 15px/1.5 system-ui;text-align:left}
+main .resources strong{width:100%;font-size:19px;color:#231e43;letter-spacing:-.04em}
+main .resources a{color:#5333bd;text-underline-offset:4px}
+main .resources a:last-child{background:#5636c9;color:white;padding:10px 16px;border-radius:10px;text-decoration:none}
+main .resources a:hover{text-decoration:underline}
+@media(max-width:600px){main .resources{align-items:start;flex-direction:column}}

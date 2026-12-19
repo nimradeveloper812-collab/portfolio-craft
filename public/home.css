@@ -19,7 +19,7 @@ html{scroll-behavior:smooth;scroll-padding-top:78px}
 
 .collection{padding:57px 0 80px;background:#fcfcfe;border-bottom:1px solid var(--line)}
 #home .wrap{width:min(1280px,91%)}
-.top nav a:first-child,.savedList[aria-pressed=true]{color:var(--purple)}
+.top nav a[aria-current],.savedList[aria-pressed=true]{color:var(--purple)}
 .savedList b{font-size:12px}.savedList b:empty{display:none}
 .pitch,.filterRow,.cardInfo,.categories,.find,.overlay{display:flex;align-items:center}
 .pitch{flex-direction:column;text-align:center;gap:18px}

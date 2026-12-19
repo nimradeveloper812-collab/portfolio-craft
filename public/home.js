@@ -115,7 +115,7 @@ export function home({brand,hasDraft,render,begin}){
  <div class="demoNav" aria-label="Example templates">${[1,0,5,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}"><i></i>${styles[i].title}${paid(styles[i].layout)?I('spark',12):''}</button>`).join('')}</div></div>
  </div></section>
  <section class="collection"><div class="wrap" id="templates">
- <div class="catalogHead"><h2>Portfolio templates</h2><span>30 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
+ <div class="catalogHead"><h2>Portfolio templates</h2><span>30 designs</span><button class="finder" data-act="finder">${I("spark",16)} Help me choose</button><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
@@ -145,7 +145,22 @@ export function home({brand,hasDraft,render,begin}){
  root.querySelectorAll('.card').forEach(card=>catalogObserver.observe(card))
  fitMiniatures(root.querySelector('.showcase'))
  const menu=$('.hamb')
- menu.setAttribute('aria-expanded','false')
+ const links=[...root.querySelectorAll('.top nav a')]
+ const sections=links.map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(([,section])=>section)
+ let selected
+ window.onscroll=()=>{
+ if(!document.body.classList.contains('landing'))return
+ let current,nearest=-Infinity
+ for(const [link,section] of sections){
+ const top=section.getBoundingClientRect().top
+ if(top<=115&&top>nearest){current=link;nearest=top}
+ }
+ if(current===selected)return
+ selected?.removeAttribute('aria-current')
+ current?.setAttribute('aria-current','location')
+ selected=current
+ }
+ window.onscroll()
  const closeMenu=()=>{
  $('.top').classList.remove('show')
  menu.setAttribute('aria-expanded','false')

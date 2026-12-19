@@ -35,6 +35,11 @@ try{
  await buyer.fill('[name=sender]','Test Buyer')
  await buyer.selectOption('[name=method]','Raast')
  await buyer.fill('[name=reference]',reference)
+ await buyer.click('[data-step="0"]')
+ await buyer.click('[data-step="1"]')
+ assert.equal(await buyer.inputValue('[name=sender]'),'Test Buyer')
+ assert.equal(await buyer.inputValue('[name=method]'),'Raast')
+ assert.equal(await buyer.inputValue('[name=reference]'),reference)
  await buyer.click('#receiptForm .primary')
  await buyer.waitForSelector('#checkStatus')
  }
@@ -77,6 +82,8 @@ try{
  await owner.locator('.alertSettings summary').click()
  await owner.waitForSelector('.alertSettings code:text("RESEND_API_KEY")')
  await owner.locator('.alertSettings summary').click()
+ assert.equal(await owner.textContent('.summaryGrid button:first-child strong'),'1')
+ await owner.locator('.summaryGrid button:first-child').click()
  await owner.getByText('All 1',{exact:true}).click()
  owner.on('dialog',d=>d.accept())
  async function approve(credit){

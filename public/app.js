@@ -170,14 +170,21 @@ function site(){
 }
 function checklist(){
  const email=p.email?.trim()
- const contacts=['github','linkedin','dribbble'].some(key=>url(p[key]))
+ const socials=['github','linkedin','dribbble']
+ const contacts=socials.some(key=>url(p[key]))
+ const invalid=socials.find(key=>p[key]?.trim()&&!validLink(p[key]))
+ const incomplete=p.projects.findIndex(x=>!x.title?.trim()||!x.detail?.trim())
+ const broken=p.projects.findIndex(x=>['url','repository'].some(k=>x[k]?.trim()&&!validLink(x[k])))
+ function validLink(value){
+ try{return !!url(value)&&!!new URL(/^https?:/i.test(value)?value:'https://'+value).hostname}catch{return false}
+ }
  return [
  ['Profile','Name and title',p.name.trim()&&p.role.trim()],
  ['Profile','About me',p.bio?.trim()],
  ['Skills','Key skills',skills().length],
- ['Projects','Project with a description',p.projects.some(item=>item.title?.trim()&&item.detail?.trim())],
+ ['Projects',broken>=0?'Check project '+(broken+1)+' links':incomplete>=0?'Complete project '+(incomplete+1):'Project with a description',p.projects.length&&incomplete<0&&broken<0],
  ['Career','Education or experience',p.school?.trim()||p.degree?.trim()||p.experience.some(item=>item.title?.trim())],
- ['Links',email?'Valid email address':'Contact information',email?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email):contacts||p.phone?.trim()]
+ ['Links',invalid?'Check your '+invalid+' link':email?'Valid email address':'Contact information',!invalid&&(email?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email):contacts||p.phone?.trim())]
  ]
 }
 function updateCheck(){
@@ -185,6 +192,7 @@ function updateCheck(){
  if(!control)return
  const items=checklist(),done=items.filter(item=>item[2]).length
  control.innerHTML=I('check',16)+'Portfolio checklist <b>'+done+' / '+items.length+'</b>'+I('next',15)
+ control.style.setProperty('--progress',100*done/items.length+'%')
  control.classList.toggle('complete',done===items.length)
 }
 let hasDraft=false
@@ -217,6 +225,7 @@ function templateOptions(){
 }
 function look(i,demo=false){
  const style=styles[i]
+ dialog.setAttribute('aria-label',style.title+' preview')
  dialog.className='look'
  const list=demo?[]:visibleStyles(),pos=list.indexOf(i)
  const arrows=list.length>1?btn('look:'+list[(pos+list.length-1)%list.length],'prev','','','Previous template')+btn('look:'+list[(pos+1)%list.length],'next','','','Next template'):''
@@ -250,6 +259,26 @@ function editor(){
  if(!location.search.includes('edit'))window.history.pushState({},'', '/?edit')
  window.scrollTo({top:0,behavior:'instant'})
 }
+function finder(){
+ const paths=[
+ ['Internships & first jobs','Resume','Lab','Lead with education and experience.','Highlight research and publications.'],
+ ['Software development','Code','Orbit','Show projects and source links.','Feature cloud and infrastructure work.'],
+ ['Data & AI','Bento','Signal','Group skills and projects into cards.','Present data science case studies.'],
+ ['Design & creative work','Portrait','Facet','Open with a personal introduction.','Put product visuals first.'],
+ ['Freelance & consulting','Executive','Brief','Lead with professional experience.','Present advisory work in a formal layout.']
+ ]
+ modal('Find your template','<label>What are you building a portfolio for?<select id="goal">'+paths.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select></label><div class="matches" aria-live="polite"></div><p>Preview either design. Pro designs require an approved subscription to edit or download.</p>')
+ const select=$('#goal')
+ select.onchange=()=>{
+ const [,free,pro,...reasons]=paths[select.value]
+ $('.matches').innerHTML=[free,pro].map((layout,j)=>{
+ const i=styles.findIndex(style=>style.layout===layout)
+ return btn('demo:'+i,j?'spark':'grid','<span><strong>'+styles[i].title+' · '+(j?'Pro':'Free')+'</strong><small>'+reasons[j]+'</small></span>'+I('next',16),'outline','Preview '+styles[i].title)
+ }).join('')
+ }
+ select.onchange()
+ select.focus()
+}
 function landing(){
  document.body.className='landing'
  home({brand:$('header .brand').innerHTML,hasDraft,begin,render:(style,i,name)=>example(style,i,name).replace(/ id="[^"]*"/g,'')})
@@ -275,6 +304,7 @@ function begin(i){
  applyStyle(+data.design)
  editor();update(true,true);dialog.close()
  })
+ dialog.setAttribute('aria-label','Create your portfolio')
  dialog.className='setup'
  const selector=dialog.querySelector('select')
  const personalize=()=>{
@@ -426,7 +456,7 @@ function restore(){
 }
 function entryActions(key,i){
  const count=p[key].length
- return `<div class="entryActions">${count>1?`<span>${i+1} of ${count}</span>${i?btn('earlier:'+key+':'+i,'up','','outline','Move up'):''}${i<count-1?btn('later:'+key+':'+i,'down','','outline','Move down'):''}`:''}${btn('delete:'+key+':'+i,'trash','Remove')}</div>`
+ return `<div class="entryActions">${count>1?`<span>${i+1} of ${count}</span>${i?btn('earlier:'+key+':'+i,'up','','outline','Move up'):''}${i<count-1?btn('later:'+key+':'+i,'down','','outline','Move down'):''}`:''}${btn('duplicate:'+key+':'+i,'copy','','outline','Duplicate entry')}${btn('delete:'+key+':'+i,'trash','Remove')}</div>`
 }
 function publishing(){
  return field('title','Website title')+
@@ -486,21 +516,36 @@ function panel(){
  if(current==='Settings'&&active())$('.portfolioCheck').insertAdjacentHTML('afterend','<button class="planSummary" type="button" data-act="upgrade"><strong>Pro active · 30 templates</strong><span>Unbranded downloads enabled. Manage membership →</span></button>')
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>0?btn('open:'+route[pos-1],'prev','','outline','Back to '+route[pos-1]):'')+(proSteps[current]&&!active()?btn('open:Links','next','Continue to Links','primary'):pos>=0&&pos<route.length-1?btn('open:'+route[pos+1],'next','Next: '+route[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
+let exporting=false
 async function download(){
+ if(exporting)return
+ exporting=true
+ const button=$('#download')
+ button.disabled=true
+ button.setAttribute('aria-busy','true')
+ try{await exportSite()}finally{
+ exporting=false
+ button.disabled=false
+ button.removeAttribute('aria-busy')
+ }
+}
+async function exportSite(){
  if(paid(p.layout)&&!active()){
  modal('Choose your export','<p>This design is included in Pro. You can switch to a free design and keep your details.</p>'+btn('freeDesign','grid','Browse free designs','outline')+btn('upgrade','spark','Get Pro · $2 · PKR 553 / month','primary'))
  return
  }
+ if(active())await activate(savedLicense(),refreshPlan)
  const tools=active()?account.tools:null
- if(tools)await activate(savedLicense(),refreshPlan)
+ if(!tools&&paid(p.layout))return upgrade()
  if(tools){
  if(p.website?.trim()&&!publicUrl(p.website))throw Error('Check the public HTTPS URL in Settings.')
  if(p.counter&&!counter(p.counter))throw Error('Enter only your GoatCounter site code in Settings.')
  if(p.booking?.trim()&&!publicUrl(p.booking,true))throw Error('Enter an HTTPS booking page in Links.')
  }
  if(dirty)save().catch(()=>{})
+ const snapshot=structuredClone(p)
  const container=document.createElement('div')
- container.innerHTML=markup(p)
+ container.innerHTML=markup(snapshot)
  const clone=container.firstElementChild
  if(!tools){
  const credit=document.createElement('a')
@@ -519,19 +564,21 @@ async function download(){
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
  }
  const style=await (await asset('/style.css')).text()
- const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('url(/code.jpg)',p.layout!=='Code'?'none':'url('+await embed('/code.jpg')+')')
+ const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('url(/code.jpg)',snapshot.layout!=='Code'?'none':'url('+await embed('/code.jpg')+')')
  for(const img of clone.querySelectorAll('img'))if(!img.src.startsWith('data:'))img.src=await embed(img.src)
- const html=`<!doctype html><html lang="${language(p)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${tools?tools.sharing(p,esc):`<title>${esc(p.title||p.name)}</title>`}<style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main>${tools?tools.analytics(p):''}</body></html>`
+ const html=`<!doctype html><html lang="${language(snapshot)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${tools?tools.sharing(snapshot,esc):`<title>${esc(snapshot.title||snapshot.name)}</title>`}<style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main>${tools?tools.analytics(snapshot):''}</body></html>`
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='portfolio.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ toast('Download started. Open portfolio.html to review your website.')
 }
 function toolbar(){
  $('#toolbar').innerHTML=`<span><em></em>Live preview</span><div>${['desktop','tablet','mobile'].map(d=>btn('device:'+d,d,'',d===device?'selected':'',d+' preview')).join('')}</div>${btn('preview','expand','','','Full screen preview')}`
  frame.className=device
 }
 function modal(title,body,submit,fn){
+ dialog.setAttribute("aria-label",title)
  dialog.className=""
- dialog.innerHTML=`<form><div class="heading">${title}${btn('close','close','','','Close')}</div>${body}${submit?`<button class="primary">${submit}</button>`:''}<small id="error"></small></form>`
+ dialog.innerHTML=`<form><div class="heading">${title}${btn('close','close','','','Close')}</div>${body}${submit?`<button class="primary">${submit}</button>`:''}<small id="error" role="alert"></small></form>`
  dialog.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
  const form=e.target
@@ -547,6 +594,7 @@ async function act(action){
  case 'home':window.history.pushState({},'', '/');landing();break
  case 'nav':$('.hamb').setAttribute('aria-expanded',String($('.top').classList.toggle('show')));break
  case 'begin':begin(trialName()?+$('.demoNav [aria-pressed=true]').dataset.demo:undefined);break
+ case 'finder':finder();break
  case 'demo':look(+k,true);break
  case 'look':look(+k);break
  case 'screen':dialog.querySelector('.lookpage').classList.toggle('small',k==='mobile');dialog.querySelectorAll('[data-act^="screen:"]').forEach(el=>el.classList.toggle('selected',el.dataset.act===action));break
@@ -582,6 +630,15 @@ async function act(action){
  const [from,to]=a==='undo'?[past,future]:[future,past]
  if(from.length){to.push(p);p=from.pop();update()}break}
  case 'pdf':chooseCV();break
+ case 'duplicate':{
+ const copy=structuredClone(p[k][index])
+ record()
+ p[k].splice(+index+1,0,copy)
+ update()
+ const title=document.querySelector('[data-field="'+k+'.'+(+index+1)+'.title"]')
+ title?.focus();title?.select()
+ toast('Entry duplicated. Edit the copy or undo.')
+ break}
  case 'add':record();p[k]??=[];p[k].push({title:'',detail:''});update();[...document.querySelectorAll('.entry input')].findLast(x=>x.dataset.field?.startsWith(k+'.')&&x.dataset.field.endsWith('title')).focus();break
  case 'backup':backup();break
  case 'restore':restore();break
@@ -695,6 +752,9 @@ async function start(){
  window.addEventListener('pagehide',()=>{if(dirty)save().catch(()=>{})})
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
  document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&p&&!dialog.open&&!document.body.classList.contains('landing')){
+ e.preventDefault();save().then(()=>toast('Draft saved on this device.'),()=>{});return
+ }
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dialog.open&&!document.body.classList.contains('landing')&&!e.target.matches('input,textarea,select,[contenteditable]')&&['z','y'].includes(e.key.toLowerCase())){
  e.preventDefault();act(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo');return
  }
