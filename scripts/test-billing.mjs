@@ -1,3 +1,6 @@
+import {createClient} from '@libsql/client'
+import {nextMonth} from '../lib/billing.js'
+assert.equal(nextMonth(Date.UTC(2028,0,30,21)),Date.UTC(2028,1,28,21))
 import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -70,7 +73,8 @@ try{
  owner.on('dialog',d=>d.accept())
  async function approve(credit){
  const card=owner.locator('.reviewList section').filter({hasText:'PENDING'}).first()
- await card.locator('input').fill(credit)
+ await card.locator('input').first().fill(credit)
+ await card.locator('input[type=date]').fill(new Date(Date.now()-86400000).toISOString().slice(0,10))
  await card.locator('.primary').click()
  }
  await approve('BANK1234')
@@ -87,6 +91,18 @@ try{
  assert.ok(html.includes('553')&&html.includes('1234')&&html.includes(id)&&!html.includes('BANK1234'))
  await buyer.click('.checkout .billClose')
  await buyer.click('.top .upgrade')
+ assert.equal((await owner.request.post(root+'api/orders',{headers:{Authorization:'Bearer DF4.'+'b'.repeat(64)},data:{action:'cancel',id}})).status(),404)
+ buyer.on('dialog',d=>d.accept())
+ await buyer.click('.cancelPlan')
+ await buyer.waitForSelector('.activeMark:text("Cancelled")')
+ await buyer.reload()
+ await buyer.click('.top .upgrade')
+ await buyer.waitForSelector('.activeMark:text("Cancelled")')
+ await owner.getByText('Refresh',{exact:true}).click()
+ await owner.waitForSelector('.termDates dt:text("Cancelled by customer")')
+ await owner.getByText('Cancelled 1',{exact:true}).click()
+ await owner.waitForSelector('.termDates dd:text("Test Buyer")')
+ await owner.getByText('All 1',{exact:true}).click()
  await buyer.click('[data-step="0"]')
  await submit('TEST45678')
  await owner.getByText('Refresh',{exact:true}).click()
@@ -99,6 +115,20 @@ try{
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('.activeMark')
+ await buyer.waitForSelector('.cancelPlan')
+ const db=createClient({url:'file:'+join(dir,'orders.db').replaceAll('\\','/')})
+ const terms=(await db.execute('select id,expiry from billing_orders order by expiry')).rows
+ assert.equal(terms[1].expiry,nextMonth(terms[0].expiry))
+ await db.execute({sql:'update billing_orders set expiry=? where id=?',args:[Date.now()-10000,id]})
+ await db.execute({sql:'update billing_orders set expiry=? where id=?',args:[Date.now()+86400000,terms[1].id]})
+ await owner.getByText('Refresh',{exact:true}).click()
+ await owner.waitForSelector('.termBadge.expiring')
+ await db.execute({sql:'update billing_orders set expiry=? where id=?',args:[Date.now()-1000,terms[1].id]})
+ db.close()
+ await owner.getByText('Refresh',{exact:true}).click()
+ await owner.waitForSelector('.termBadge.expired')
+ assert.equal(await buyer.evaluate(async()=>await fetch('/api/pro').then(r=>r.status)),403)
+ console.log('Passed cancellation, history, expiry warning and automatic cutoff')
  console.log('Passed SQLite persistence across restart, mobile transfer, pending, authorization, receipt, duplicate and renewal checks')
 }finally{
  store.kill()

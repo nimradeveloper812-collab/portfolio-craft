@@ -30,9 +30,15 @@
 
 1. [Admin page](https://portfolio-craft-alpha.vercel.app/#review=) bookmark karein ya **Open Devfolio Admin.cmd** kholein. Sirf aapka owner password accept hoga. Admin panel open rakhein aur **Enable desktop alerts** par browser permission dein. Tab title mein pending count aayega. Browser sleep, notifications block ya tab band ho to desktop alert miss ho sakta hai. Din mein regularly pending list khud check karein.
 2. Har pending request ke liye Meezan app mein **received / credited** transaction check karein. Sender, PKR 553, time aur available reference match karein. Customer reference aur bank ka credit number alag ho sakte hain. Agar clear match na ho to pending rakhein. Sirf submitted ID ya notification se approve na karein.
-3. **Unique Meezan credit reference** mein apni statement ka transaction number daalein. **Approve transfer** dabayein aur confirmation check karein. Database ek hi credit reference ko dobara accept nahi karta. Customer ko koi reply bhejne ki zaroorat nahi hai.
+3. Meezan statement se credit ki date select karein aur **Unique Meezan credit reference** mein transaction number daalein. **Approve transfer** dabayein aur confirmation check karein. Database ek hi credit reference ko dobara accept nahi karta. Customer ko koi reply bhejne ki zaroorat nahi hai.
 4. Agar request ghalat hai to **Reject** use karein. Customer ko support se rabta karne ka message milega. Refund requests order number ke saath individually review karein. Reject se paisay reverse nahi hote. Admin close kar dein jab computer kisi aur ko dena ho.
 5. Order number se specific request dekhne ke liye admin URL mein equals ke baad 12 characters likhein, DF- ke baghair. Dashboard ek waqt mein 200 records dikhata hai. Customer data aur backups ko private rakhein.
+
+### Cancellation aur expiry
+
+Customer payment wale browser mein **Manage Pro → Cancel subscription** select karke confirm kar sakta hai. **Cancelled** filter mein sender ka diya hua naam, order ID aur cancellation ka waqt dekhein. Paid period ke end tak Pro chalta rahega. Automatic debit ya refund nahi hota.
+
+**Expiring** mein aglay 3 din mein khatam hone wale plans check karein. Payment date bank statement ki hai. Purane records mein date missing ho to **Not recorded** dikhega. Pehla mahina approval se shuru hota hai. Early renewal approve karne par naya mahina current expiry se shuru hota hai. Agar renewal approve na ho to expiry par access Free ho jata hai. **Expired** mein khatam hue plans dekhein.
 
 ## 4. Email aur WhatsApp alerts optional hain
 

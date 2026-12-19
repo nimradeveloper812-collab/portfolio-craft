@@ -63,6 +63,7 @@ const faq=[
  ['What can I build for free?', 'Create and download a website with any of 5 free designs, your projects, skills, contact details and attached CV. Preview all 30 templates before choosing.'],
  ['How does Pro work?', 'Transfer PKR 553 to Meezan Bank and submit your sender name and transaction ID here. We review your payment within 24 hours. Once approved, Pro unlocks in this browser for one month. Renewal is manual.'],
  ['Can I get a receipt or request a refund?', 'For new payments, open Manage Pro after activation to download your receipt. Contact support with your order number for a refund request. We review each request individually.'],
+ ['How do I cancel Pro?', 'Open Manage Pro in the browser you used for payment, select Cancel subscription and confirm. You keep Pro until the date shown. Renewals are manual and there are no automatic charges.'],
  ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
  ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
  ['How do I create a PDF résumé?', 'With Pro, open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],

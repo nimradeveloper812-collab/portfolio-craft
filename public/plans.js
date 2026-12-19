@@ -1,4 +1,4 @@
-import {pending as pendingOrder,request,submit,status} from './orders.js'
+import {bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
 import {amount} from './price.js'
 import {icon as I} from '/icons.js'
 const free=new Set(['Portrait','Code','Bento','Resume','Executive'])
@@ -52,7 +52,7 @@ export function pricing(){
  <p class="payHow">Pay PKR 553 by bank transfer. Manual review within 24 hours.</p>
  </section>`
 }
-const datePK=ms=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' PKT'
+const datePK=pkTime
 const bankNumber='00300112133997'
 const title='NIMRA',iban='PK46MEZN0000300112133997'
 const supportPolicy='Refund requests are reviewed individually by Devfolio support.'
@@ -69,7 +69,7 @@ function saveDocument(order,paid){
  const heading=paid?'Payment receipt':'Order summary'
  const rows=paid?[
  ['Payment status','Approved by Devfolio'],
- ['Approved on',datePK(paid.issued)],['Pro access until',datePK(paid.expiry)],
+ ...(paid.paidOn?[['Payment date',bankDate(paid.paidOn)]]:[]),['Approved on',datePK(paid.issued)],['Pro access until',datePK(paid.expiry)],
  ['Transfer reference','Ending in '+paid.ending],['Amount received','PKR '+paid.amount]
  ]:[['Payment status','Unconfirmed · Not proof of payment'],['Bank','Meezan Bank'],...(title?[['Account title',title]]:[]),['Account number',bankNumber],['IBAN',iban],['Amount due','PKR '+amount]]
  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Devfolio · ${heading} · DF-${order}</title>
@@ -105,6 +105,8 @@ export function checkout(dialog,why,refresh){
  function draw(){
  const managing=step===3
  const proof=account.receipt
+ const canCancel=managing&&proof&&savedLicense()?.startsWith('DF4.')
+ const ending=managing&&account.expiry-Date.now()<=3*86400000
  const orderNumber=managing?proof?.order:order
  dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',25)} Devfolio</div><span>${managing?'Subscription':'Checkout'}</span>
  <button class="billClose" aria-label="Close checkout" data-act="close">${I('close',18)}</button></div>
@@ -121,13 +123,15 @@ export function checkout(dialog,why,refresh){
  <div class="billMain">
  ${managing?'':`<div class="billProgress">${['Transfer','Details','Review'].map((name,n)=>`<span class="${n===step?'current':''}" ${n===step?'aria-current="step"':''}><b>${n+1}</b>${name}</span>`).join('')}</div>`}
  <div class="billBody">
- ${managing?`<div class="activeMark">${I('check',20)} Active</div>
- <h2 tabindex="-1">${justApproved?'Payment approved':'Your Pro membership'}</h2><p>Your subscription is active on this browser until ${expires}.</p>
+ ${managing?`<div class="activeMark">${I('check',20)} ${proof?.cancelled?'Cancelled · Pro until expiry':ending?'Expiring soon':'Active'}</div>
+ <h2 tabindex="-1">${justApproved?'Payment approved':'Your Pro membership'}</h2><p>Pro ends on ${expires}. ${proof?.cancelled?'You cancelled on '+datePK(proof.cancelled)+'. Your plan will return to Free.':'Without an approved renewal, your plan returns to Free automatically.'}</p>
  ${proof?`<div class="walletBox"><div class="walletName">${I('wallet',19)} Payment approved</div>
  <div class="totalLine">Reference <b>•••• ${proof.ending}</b></div>
+ ${proof.paidOn?`<div class="totalLine">Payment date <b>${bankDate(proof.paidOn)}</b></div>`:''}
  <div class="totalLine">Approved <b>${datePK(proof.issued)}</b></div>
  <div class="totalLine">Amount paid <b>PKR ${proof.amount}</b></div></div>`:''}
- ${justApproved?`<button type="button" class="primary" data-act="close">Continue to Devfolio ${I('next',17)}</button>`:`<button class="primary" data-step="${sent?2:0}">${sent?'View renewal request':'Renew for PKR 553'} ${I('next',17)}</button>`}`:step===4?`<h2 tabindex="-1">Transfer needs attention</h2><p>We could not match your transfer. Contact support with the original order number before paying again.</p>`:step===0?`<h2 tabindex="-1">Bank transfer</h2>
+ ${justApproved?`<button type="button" class="primary" data-act="close">Continue to Devfolio ${I('next',17)}</button>`:`<button class="primary" data-step="${sent?2:0}">${sent?'View renewal request':'Renew for PKR 553'} ${I('next',17)}</button>`}
+ ${canCancel&&!proof.cancelled&&!justApproved?'<button type="button" class="jump cancelPlan">Cancel subscription</button><small role="alert"></small>':''}`:step===4?`<h2 tabindex="-1">Transfer needs attention</h2><p>We could not match your transfer. Contact support with the original order number before paying again.</p>`:step===0?`<h2 tabindex="-1">Bank transfer</h2>
  <div class="availability" role="status">Checking checkout availability…</div><div class="bankDetails" hidden><p>Choose Bank transfer in JazzCash, Easypaisa, SadaPay, NayaPay or your banking app. Select Meezan Bank.</p>
  <div class="walletBox">
  <div class="walletName">${I('wallet',20)} Meezan Bank <span>PKR transfer</span></div>
@@ -157,6 +161,16 @@ export function checkout(dialog,why,refresh){
  </div>
  </div></div>
  <div class="billSupport"><span>${supportPolicy}</span><a href="${help()}" target="_blank" rel="noopener noreferrer">WhatsApp ${I('arrow',13)}</a><a href="mailto:${email}?subject=Devfolio%20Pro%20DF-${orderNumber||code}">Email support</a></div>`
+ const cancel=find('.cancelPlan')
+ if(cancel)cancel.onclick=async()=>{
+ if(!confirm('Cancel your subscription? Pro stays available until '+expires+'. You will then switch to Free. Your portfolio stays in this browser.'))return
+ cancel.disabled=true
+ try{
+ const result=await request({action:'cancel',id:proof.order},savedLicense())
+ proof.cancelled=result.cancelled
+ if(cancel.isConnected)draw()
+ }catch{cancel.disabled=false;cancel.nextElementSibling.textContent='Could not cancel. Refresh to check your membership and try again.'}
+ }
  if(find('.saveOrder')&&step===4)find('.saveOrder').remove()
  if(find('.saveOrder'))find('.saveOrder').onclick=()=>saveDocument(orderNumber,managing?proof:null)
  dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;draw()})

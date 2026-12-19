@@ -1,5 +1,8 @@
 import {icon as I} from './icons.js'
 import {amount} from './price.js'
+export const pkTime=ms=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' PKT'
+export const bankDate=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'})
+const today=()=>new Date(Date.now()+18000000).toISOString().slice(0,10)
 const pendingKey='devfolio.pending'
 export function browserSecret(){
  let value=localStorage.getItem('devfolio.buyer')
@@ -103,39 +106,63 @@ export function review(dialog){
  box.append(action)
  }
  }
+ const matches=(row,key)=>key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
  function draw(){
  const tabs=find('.reviewFilters')
  tabs.replaceChildren()
- for(const key of ['all','pending','approved','rejected']){
- const count=key==='all'?orders.length:orders.filter(o=>o.status===key).length
- const tab=button((key==='all'?'All':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
+ for(const key of ['all','pending','approved','rejected','expiring','expired','cancelled']){
+ const count=key==='all'?orders.length:orders.filter(o=>matches(o,key)).length
+ const tab=button((key==='all'?'All':key==='expiring'?'Ends in 3 days or less':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
  tab.setAttribute('aria-pressed',String(filter===key))
  tabs.append(tab)
  }
  list.replaceChildren()
- const visible=orders.filter(o=>filter==='all'||o.status===filter)
+ const visible=orders.filter(o=>matches(o,filter))
  if(!visible.length)list.innerHTML=`<div class="emptyTransfers"><span>${I('wallet',26)}</span><strong>${orders.length?'No '+filter+' transfers':'No transfers yet'}</strong><p>${orders.length?'Select All to view other requests.':'New payment requests will appear here automatically.'}</p></div>`
  for(const row of visible){
  const card=document.createElement('section')
  const header=document.createElement('h3')
  header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
  card.append(header)
- const lines=[row.sender+' · '+row.method+' · '+row.reference,new Date(row.submitted).toLocaleString()]
+ const lines=[row.sender+' · '+row.method+' · '+row.reference,'Submitted · '+pkTime(row.submitted)]
  if(alerts.email||alerts.whatsapp)lines.push([alerts.email?'Email '+(row.email?'accepted':'unconfirmed'):'',alerts.whatsapp?'WhatsApp '+(row.whatsapp?'accepted':'unconfirmed'):''].filter(Boolean).join(' · '))
  for(const value of lines){
  const line=document.createElement('p');line.textContent=value;card.append(line)
+ }
+ if(row.status==='approved'){
+ const badge=document.createElement('strong')
+ badge.className='termBadge '+row.plan
+ badge.textContent=({renewed:'Renewed',expired:'Expired · Free',expiring:'Expires within 3 days',active:'Pro active'})[row.plan]
+ card.append(badge)
+ const dates=document.createElement('dl')
+ dates.className='termDates'
+ const entry=(label,value)=>{
+ const dt=document.createElement('dt'),dd=document.createElement('dd')
+ dt.textContent=label;dd.textContent=value;dates.append(dt,dd)
+ }
+ entry('Payment date',row.paid_on?bankDate(row.paid_on):'Not recorded')
+ entry('Approved',pkTime(row.issued))
+ entry('Paid through',pkTime(row.expiry))
+ if(row.cancelled)entry('Cancelled by customer',row.sender+' · '+pkTime(row.cancelled))
+ card.append(dates)
  }
  if(row.status==='pending'){
  const input=document.createElement('input')
  input.placeholder='Unique Meezan credit reference'
  input.setAttribute('aria-label',input.placeholder)
+ const label=document.createElement('label')
+ label.textContent='Payment date on Meezan statement (PKT)'
+ const date=document.createElement('input')
+ date.type='date';date.max=today();date.required=true
+ label.append(date)
  const approve=button('Approve transfer',()=>{
  const credit=input.value.trim().toUpperCase()
  if(!/^[-A-Z0-9]{5,48}$/.test(credit))return alert('Enter the Meezan statement reference (5–48 characters).')
- if(confirm('Verified PKR '+row.amount+' received from '+row.sender+' in Meezan Bank for DF-'+row.id+'?'))run({action:'approve',id:row.id,credit,confirmed:true})
+ if(!date.reportValidity())return
+ if(confirm('Verified PKR '+row.amount+' received from '+row.sender+' on '+bankDate(date.value)+' in Meezan Bank for DF-'+row.id+'?'))run({action:'approve',id:row.id,credit,paidOn:date.value,confirmed:true})
  })
  approve.className='primary'
- card.append(input,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
+ card.append(input,label,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
  if((alerts.email&&!row.email)||(alerts.whatsapp&&!row.whatsapp))card.append(button('Retry missing alerts',()=>run({action:'retry',id:row.id})))
  }
  list.append(card)
