@@ -71,6 +71,8 @@ try{
  await owner.fill('input[type=password]',admin)
  await owner.click('dialog form button')
  await owner.waitForSelector('.reviewList section')
+ await owner.waitForSelector('.mobileAlerts button.primary:visible')
+ assert.equal(await owner.textContent('.mobileAlerts button.primary'),'Enable mobile alerts')
  await owner.waitForSelector('.incoming strong:text("1 payment request pending review")')
  await owner.click('.dismissNotice')
  await owner.getByText('Enable desktop alerts',{exact:true}).click()

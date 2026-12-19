@@ -1,3 +1,4 @@
+import {mobileAlerts} from './mobile-alerts.js'
 import {icon as I} from './icons.js'
 import {amount} from './price.js'
 export const pkTime=ms=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' PKT'
@@ -73,6 +74,7 @@ export function review(dialog){
  <div class="reviewPanel" hidden>
  <div class="syncStatus"></div>
  <div class="summaryGrid" aria-label="Payment overview"></div>
+ <div class="mobileAlerts"></div>
  <div class="alertSettings"><strong>Payment alerts</strong><div class="channels"></div><p class="alertNote" role="status"></p>
  <details><summary>Email &amp; WhatsApp setup</summary>
  <p>For alerts when this page is closed, add the following secrets in <a href="https://vercel.com/nimradeveloper812-collabs-projects/portfolio-craft/settings/environment-variables" target="_blank" rel="noopener">Vercel Production</a> and redeploy.</p>
@@ -95,6 +97,7 @@ export function review(dialog){
  const box=find('.channels')
  box.innerHTML=channel('desktop','Desktop',status,desktop)+channel('mail','Email',alerts.email?'Configured':'Setup needed',alerts.email)+channel('links','WhatsApp',alerts.whatsapp?'Configured':'Setup needed',alerts.whatsapp)
  note.textContent=desktop?'Keep this panel open for desktop alerts.':permission==='denied'?'Allow notifications in your browser’s site settings, then refresh.':permission?'Enable notifications to get alerts while this panel is open.':'Open this page in Chrome for desktop alerts.'
+ if(/Android/i.test(navigator.userAgent)){box.firstElementChild.remove();note.textContent='Use Android background alerts above.';return}
  if(desktop||permission==='default'){
  const action=button(desktop?'Test alert':'Enable desktop alerts',async()=>{
  try{
@@ -238,6 +241,7 @@ export function review(dialog){
  try{
  const result=await request({id,...data},password)
  if(!dialog.open||!list.isConnected){stopPolling();return}
+ if(form.hidden===false)mobileAlerts(find('.mobileAlerts'),data=>request(data,password))
  form.hidden=true
  find('.reviewPanel').hidden=refresh.hidden=false
  const waiting=result.orders.filter(x=>x.status==='pending')
@@ -252,7 +256,7 @@ export function review(dialog){
  if(!timer||fresh.length||waiting.length!==seen.size)incoming.querySelector('strong').textContent=message
  }
  if(timer&&fresh.length){
- if(window.Notification?.permission==='granted'){
+ if(window.Notification?.permission==='granted'&&find('.mobileAlerts').dataset.connected!=='true'&&!/Android/i.test(navigator.userAgent)){
  try{new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{note.textContent='Desktop alert failed. Check browser permissions.'}
  }
  }

@@ -1,3 +1,4 @@
+import {managePush} from '../lib/push.js'
 import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 import {billingBrowser} from '../lib/browser.js'
@@ -21,9 +22,11 @@ export default async function orders(req,res){
  return reply(503,{error:'setup_required',storage:'connected'})
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
- const admin=['list','approve','reject','retry'].includes(action)
+ const push=['push-info','push-enable','push-off'].includes(action)
+ const admin=push||['list','approve','reject','retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
+ if(push)return reply(200,await managePush(sql,data))
  if(admin){
  if(action!=='list'){
  if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
