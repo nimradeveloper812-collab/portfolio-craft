@@ -13,7 +13,7 @@ try{
  page.setDefaultTimeout(12000)
  const errors=[]
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
- page.on('request',req=>{assert.ok(new URL(req.url()).pathname==='/api/pro'||!new URL(req.url()).pathname.startsWith('/api/'),'Unexpected API request: '+req.url())})
+ page.on('request',req=>{assert.ok(new URL(req.url()).pathname==='/api/pro'||new URL(req.url()).pathname==='/api/orders'||!new URL(req.url()).pathname.startsWith('/api/'),'Unexpected API request: '+req.url())})
  const root='http://127.0.0.1:3199/'
  await page.goto(root)
  await page.waitForSelector('.example')
@@ -30,7 +30,7 @@ try{
  await page.click('dialog [data-act=close]')
  await page.fill('.quickStart input','')
  await page.locator('.collection').screenshot({path:'gallery.png'})
- assert.equal(await page.locator('.card:visible').count(),25)
+ assert.equal(await page.locator('.card:visible').count(),30)
  await page.locator('#pricing').screenshot({path:'plans.png'})
  await checkPlan(page)
  await page.keyboard.press('/')
@@ -48,11 +48,11 @@ try{
  await page.screenshot({path:'welcome.png'})
  await page.click('.top [data-act=begin]')
  await page.waitForSelector('dialog.setup')
- assert.equal(await page.locator('select[name=design] option').count(),25)
+ assert.equal(await page.locator('select[name=design] option').count(),30)
  assert.ok(await page.locator('dialog.setup').evaluate(el=>el.scrollWidth<=el.clientWidth))
  await page.click('dialog [data-act=close]')
  await page.setViewportSize({width:1366,height:860})
- for(let i=0;i<25;i++){
+ for(let i=0;i<30;i++){
   await page.click('[data-act="look:'+i+'"]')
   await page.click('[data-act="screen:mobile"]')
   assert.ok(await page.locator('.lookpage').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Mobile overflow in template '+i)
@@ -86,6 +86,8 @@ try{
  await page.click('[data-act="open:Projects"]')
  await page.click('[data-act="add:projects"]')
  await page.fill('[data-field="projects.0.title"]','Class survey')
+ await page.fill('[data-field="projects.0.contribution"]','Technical lead')
+ await page.fill('[data-field="projects.0.repository"]','https://github.com/example/project')
  await page.click('[data-act="add:projects"]')
  await page.fill('[data-field="projects.1.title"]','Second project')
  await page.click('[data-act="earlier:projects:1"]')
@@ -95,7 +97,7 @@ try{
  await page.click('[data-act="delete:projects:1"]')
  for(const [section,keys] of Object.entries({
   Career:['experience','studies'],Services:['services','testimonials'],
-  Highlights:['certifications','awards','publications','languages'],Links:['profiles']
+  Highlights:['certifications','awards','publications','languages','leadership','openSource'],Links:['profiles']
  })){
   await page.click('[data-act="open:'+section+'"]')
   for(const key of keys){
@@ -113,16 +115,18 @@ try{
  await page.click('header .brand')
  await page.click('.card [data-act="use:5"]')
  await page.waitForSelector('#frame article.bentoMode')
- for(let i=0;i<25;i++){
+ for(let i=0;i<30;i++){
   await page.click('[data-act="style:'+i+'"]')
   assert.equal(await page.textContent('#frame h1 b'),'Nimra Khan')
   assert.equal(await page.textContent('#frame .project h4'),'Class survey')
   assert.match(await page.textContent('#frame .stack'),/Python/)
   const content=await page.textContent('#frame')
-  for(const key of ['experience','studies','services','testimonials','awards','certifications','publications','languages','profiles']){
+  for(const key of ['experience','studies','services','testimonials','awards','certifications','publications','languages','leadership','openSource','profiles']){
    assert.ok(content.includes('Example '+key),i+' missing '+key)
   }
   assert.match(content,/Download CV/)
+  assert.match(content,/Technical lead/)
+  assert.equal(await page.getAttribute('#frame a[aria-label="Source code"]','href'),'https://github.com/example/project')
   if(i>=20){
    const pendingDownload=page.waitForEvent('download')
    await page.click('#download')
@@ -130,14 +134,14 @@ try{
    const chunks=[]
    for await(const chunk of stream)chunks.push(chunk)
    const html=Buffer.concat(chunks).toString()
-   assert.ok(html.includes(['orbitMode','pocketMode','signalMode','columnMode','vistaMode'][i-20]+'" style='))
+   assert.ok(html.includes(['orbitMode','pocketMode','signalMode','columnMode','vistaMode','blueprintMode','folioMode','facetMode','ledgerMode','vectorMode'][i-20]+'" style='))
    assert.ok(html.includes('Class survey')&&html.includes('data:application/pdf;base64,'))
    assert.doesNotMatch(html,/<img[^>]+src="\//)
   }
  }
  await page.waitForSelector('#saved:text("On this device")')
  await page.reload()
- await page.waitForSelector('#frame article.vistaMode')
+ await page.waitForSelector('#frame article.vectorMode')
  assert.equal(await page.textContent('#frame h1 b'),'Nimra Khan')
  assert.ok((await page.getAttribute('#frame .sitebar img','src'))?.startsWith('data:image/jpeg;base64,'))
  assert.ok((await page.getAttribute('#frame a[download="CV.pdf"]','href'))?.startsWith('data:application/pdf;base64,'))

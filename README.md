@@ -1,21 +1,12 @@
 # portfolio-craft
 
-Devfolio is a no-code portfolio builder with 25 customizable templates, live previews, automatic bio generation and standalone HTML export — with no sign-up, login or database required.
+Devfolio is a no-code portfolio builder with 30 customizable templates, live previews, automatic bio generation and standalone HTML export — without a customer login. Billing uses private PostgreSQL storage.
 
 ## Plans and payments
 
-Free includes eight templates and a standalone HTML file with a Devfolio credit. Pro costs PKR 499 per calendar month and includes all 25 designs, unbranded downloads, Media, booking links, printable résumés, publishing metadata and optional analytics. There is no automatic charge.
+Free includes Studio, Developer, Bento, Folio CV and Executive with credited HTML export. Pro includes all 30 designs, unbranded export, media, booking links, printable résumés, metadata and optional analytics. The monthly price is US$2 with a fixed local settlement of PKR 553.
 
-1. The buyer opens Get Pro, checks the recipient and order number, transfers the amount in Easypaisa and enters the transaction ID. WhatsApp opens with the browser code and reference. The buyer attaches the screenshot, sends the message, then chooses **I’ve sent the receipt**. The pending status is saved locally and does not verify a transfer.
-2. The owner checks the actual incoming transfer in Easypaisa. A receipt screenshot alone cannot authorize access. On the owner computer, double-click **Open Devfolio Admin.cmd** or run `npm run admin` and open the local link. Keep the terminal open while reviewing payments.
-3. Paste the WhatsApp text in **Verify a transfer** to fill the order number, browser code and transaction ID or enter them manually. Match the reference and amount with your wallet, then approve. Use **Copy reply** on the newest history entry to send the expiry and activation key privately. **Print receipt** opens a PDF-ready payment record without the key. Repeated references are rejected. Look up a previous transaction to resend its key.
-4. The buyer enters the key on the same browser. Renewal adds one month from the later of approval or the last expiry. Old downloaded files still work after expiry. Clearing browser storage removes the browser code and key as well as draft data. Save the browser code before changing devices and contact the owner for recovery.
-
-Keep a secure backup of the private `.owner` directory, including signing.pem and payments.jsonl. Never upload it or share it. It is ignored by Git and Vercel. Only the verification key belongs in the deployed repository. The approval panel runs locally. Use one copy of the ledger and one panel at a time. A new operator deploying a separate fork must generate their own signing pair and replace the public verification key. No keys or receipts are sent to the portfolio download. Browser codes are portable identifiers, not hardware locks. Treat the key and code as private. Access cannot be revoked individually before expiry in this offline ledger model.
-
-### Receipts and support
-
-The order summary is an unpaid HTML document. For new approvals the private panel signs the order number, approval time, expiry, browser code and final four reference characters. Buyers can download the latest approved receipt after activation or from Manage Pro during an active subscription, and print it or save as PDF. Legacy DF1 keys continue to work without customer-side receipts. For older payments use Print receipt in the private panel. Check incoming WhatsApp proof within 24 hours and review refund requests individually. This is manual verification, not an Easypaisa merchant API.
+Read the [payment setup and daily review guide](PAYMENTS.md). Customers submit transfer details on the site. The owner verifies the actual credit in Meezan Bank and approves in the private review dashboard. Checkout stays unavailable until the billing database and owner password are configured. Existing signed licenses remain valid until expiry. Keep the private .owner directory offline for legacy records.
 
 ## Getting started
 
@@ -41,11 +32,11 @@ Career includes employment history and multiple qualifications. Services include
 
 ## Testing
 
-With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the local static server on port 3199 and write `landing.png`, `gallery.png`, `welcome.png`, `desktop.png`, `editor.png` and `phone.png`. You can also run `node test-hosted.mjs` for a local integration test with the API. The full owner tests require the local signing key to issue short-lived test credentials. Run `npm run test:billing` for isolated approval tests using a throwaway key.
+With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the local static server on port 3199 and write `landing.png`, `gallery.png`, `welcome.png`, `desktop.png`, `editor.png` and `phone.png`. You can also run `node test-hosted.mjs` for a local integration test with the API. The full owner tests require the local signing key to issue short-lived test credentials. Run `npm run test:billing` for isolated approval tests using a temporary PostgreSQL 16 instance (set PG_BIN to your PostgreSQL bin directory if needed).
 
 ## Hosting
 
-Deploy the repository root with the included `vercel.json`. Pro requires the Node function at `/api/pro` and the included verification key. Use `npm start` locally.
+Deploy the repository root with the included `vercel.json`. Pro requires the Node functions at `/api/orders` and `/api/pro` and the included verification key. Use `npm start` locally.
 
 See `prompts.md` for the generated sample assets and `public/font-license.txt` for DM Sans licensing.
 

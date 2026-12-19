@@ -1,3 +1,4 @@
+import {monitor,review} from './orders.js'
 import {active,account,activate,checkout,paid,savedLicense,badge} from '/plans.js'
 import {language,direction,translate,publicUrl,counter} from '/extras.js'
 import {browserDraft} from '/draft.js'
@@ -56,6 +57,8 @@ const collections={
  publications:['Publications','publication','Publication title','Publisher or summary','Date'],
  testimonials:['Testimonials','testimonial','Name & role','Quote'],
  languages:['Languages','language','Language','Proficiency'],
+ leadership:['Leadership & volunteering','activity','Role & organization','Contribution and impact','Dates'],
+ openSource:['Open source','contribution','Project or community','What you contributed','Date'],
  profiles:['Other links','link','Platform or label']
 }
 function listFields(key){
@@ -116,11 +119,11 @@ function markup(p){
  <div class="actions">${p.projects.length?`<a class="cta" href="#work">${translate(p,'View projects')} ${I('south',16)}</a>`:''}
  ${mail?`<a href="${mail}">${I('mail',16)}${translate(p,'Get in touch')}</a>`:''}${booking?link(esc(booking),translate(p,'Book a call'),I('calendar',16)+translate(p,'Book a call')):''}${cvLink(p)}</div></div>`
  const tech=` ${skills().length?`<section id="skills"><h3>${translate(p,'Skills & expertise')}</h3><div class="stack">${skills().map(x=>`<span>${mark(x)}${esc(x)}</span>`).join('')}</div></section>`:''}`
- const work=` ${p.projects.length?`<section id="work"><h3>${translate(p,'Featured projects')}</h3><div class="grid">${p.projects.map(x=>`<div class="project">${image(x.image)?`<img alt="" src="${image(x.image)}">`:x.demo==='study'||x.demo==='weather'?`<div class="mock ${x.demo}">${esc(x.title)}</div>`:''}<h4>${link(url(x.url),'Open project',esc(x.title)+I('arrow'))||esc(x.title)}</h4><p>${esc(x.detail)}</p>${x.outcome?`<p class="outcome"><strong>${translate(p,'Result')}</strong> ${esc(x.outcome)}</p>`:''}${x.tech?`<small>${esc(x.tech)}</small>`:''}</div>`).join('')}</div></section>`:''}`
+ const work=` ${p.projects.length?`<section id="work"><h3>${translate(p,'Featured projects')}</h3><div class="grid">${p.projects.map(x=>`<div class="project">${image(x.image)?`<img alt="" src="${image(x.image)}">`:x.demo==='study'||x.demo==='weather'?`<div class="mock ${x.demo}">${esc(x.title)}</div>`:''}<h4>${link(url(x.url),'Open project',esc(x.title)+I('arrow'))||esc(x.title)}</h4>${x.contribution?'<p><strong>'+esc(x.contribution)+'</strong></p>':''}<p>${esc(x.detail)}</p>${x.outcome?`<p class="outcome"><strong>${translate(p,'Result')}</strong> ${esc(x.outcome)}</p>`:''}${x.tech?`<small>${esc(x.tech)}</small>`:''}${link(url(x.repository),'Source code','<span class="repoLink">Source code '+I('arrow',14)+'</span>')}</div>`).join('')}</div></section>`:''}`
  const education=` ${edu.length?`<section id="education"><h3>${translate(p,'Education')}</h3><h4>${edu[0]}</h4><p>${edu.slice(1).join(' · ')}</p></section>`:''}`
  const experience=sections(p,'experience')
  const services=sections(p,'services')
- const highlights=['publications','certifications','awards','testimonials','languages'].map(key=>sections(p,key)).join('')
+ const highlights=['openSource','leadership','publications','certifications','awards','testimonials','languages'].map(key=>sections(p,key)).join('')
  const moreEducation=sections(p,'studies')
  const media=active()?account.tools.portfolioMedia(p,esc,image):''
  const footer=`<footer id="contact">${p.location?`<span>${I("pin",16)} ${esc(p.location)}</span>`:""}${mail?`<a href="${mail}">${esc(p.email)}</a>`:name}${p.phone?`<a href="tel:${p.phone.replace(/[^+0-9]/g,'')}">${esc(p.phone)}</a>`:''}${links}</footer>`
@@ -208,10 +211,10 @@ function refreshPlan(){
  $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
  if(document.body.classList.contains('landing'))landing()
  panel();site()
- toast(active()?'Pro activated. All 25 designs are available.':'Pro expired. Your draft is still here.')
+ toast(active()?'Pro activated. All 30 designs are available.':'Pro expired. Your draft is still here.')
 }
 function proOnly(label){
- return '<div class="proNote">'+badge+'<h4>'+label+'</h4><p>All 25 designs and professional tools for Rs 499 per month.</p>'+btn('upgrade','spark','Explore Pro','outline')+'</div>'
+ return '<div class="proNote">'+badge+'<h4>'+label+'</h4><p>All 30 designs and professional tools for $2 · PKR 553 per month.</p>'+btn('upgrade','spark','Explore Pro','outline')+'</div>'
 }
 function editor(){
  document.body.className=''
@@ -364,7 +367,7 @@ function readBackup(text){
  result[key]=entries.map(row=>{
  check(row&&typeof row==='object'&&!Array.isArray(row))
  const item={}
- copy(row,item,'title date detail tech outcome url')
+ copy(row,item,'title date detail tech outcome url repository contribution')
  copyImage(row,item,'image')
  if(row.draft===true)item.draft=true
  if(['study','weather'].includes(row.demo))item.demo=row.demo
@@ -421,11 +424,11 @@ function fields(s){
  if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+(active()?field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button. Your provider manages time slots and confirmations.</p>':proOnly('Calendar booking and PDF résumé'))+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+btn('print','content',active()?'Print / Save PDF':'Print / Save PDF · Pro','outline')+'<p>Select Save as PDF in the print dialog to create a CV from your details.</p>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
  if(s==='Career')return listFields('experience')+'<h4>Education</h4>'+field('degree','Degree or course','Your qualification')+field('school','School or institution','Your institution')+field('year','Year or dates','2024 – 2026')+listFields('studies')
  if(s==='Services')return '<p>Describe what you offer and link to a booking page or work sample.</p>'+listFields('services')+listFields('testimonials')
- if(s==='Highlights')return listFields('certifications')+listFields('awards')+listFields('publications')+listFields('languages')
+ if(s==='Highlights')return listFields('certifications')+listFields('awards')+listFields('publications')+listFields('languages')+listFields('openSource')+listFields('leadership')
  const k=s.toLowerCase(),project=k==='projects'
  return (project?'<p>Show your best work. Explain your contribution and the outcome.</p>':'')+p[k].map((x,i)=>{
  const base=k+'.'+i+'.'
- return `<div class="entry">${project?photo(base+'image'):''}${field(base+'title',project?'Project name':'Position & company') }${field(base+'detail','Description',project?'What was your role?':'',true)}${project?field(base+'outcome','Result or impact','What changed?')+field(base+'tech','Skills or tools used','')+field(base+'url','Project or case study link','https://'):''}${entryActions(k,i)}</div>`
+ return `<div class="entry">${project?photo(base+'image'):''}${field(base+'title',project?'Project name':'Position & company') }${field(base+'detail','Description',project?'What was your role?':'',true)}${project?field(base+'contribution','Your role','What did you personally deliver?')+field(base+'repository','Source code URL','https://github.com/')+field(base+'outcome','Result or impact','What changed?')+field(base+'tech','Skills or tools used','')+field(base+'url','Project or case study link','https://'):''}${entryActions(k,i)}</div>`
  }).join('')+btn('add:'+k,'plus',project?'Add project':'Add experience','outline')
 }
 function panel(){
@@ -445,7 +448,7 @@ function panel(){
 }
 async function download(){
  if(paid(p.layout)&&!active()){
- modal('Choose your export','<p>This design is included in Pro. You can switch to a free design and keep your details.</p>'+btn('freeDesign','grid','Browse free designs','outline')+btn('upgrade','spark','Get Pro · Rs 499 / month','primary'))
+ modal('Choose your export','<p>This design is included in Pro. You can switch to a free design and keep your details.</p>'+btn('freeDesign','grid','Browse free designs','outline')+btn('upgrade','spark','Get Pro · $2 · PKR 553 / month','primary'))
  return
  }
  const tools=active()?account.tools:null
@@ -572,7 +575,7 @@ async function start(){
  const license=savedLicense()
  if(license){
  try{await activate(license,refreshPlan);$('#plan').innerHTML=I('spark',15)+'Pro'}
- catch{toast('Unable to verify Pro. Check your connection or renew your key.')}
+ catch{toast('Unable to verify Pro. Check your connection or renew your plan.')}
  }
  new MutationObserver(()=>{
  const label=$('.mobileState')
@@ -593,6 +596,37 @@ async function start(){
  landing()
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
  }
+ async function receiveMembership(){
+ if(!location.hash.startsWith('#membership='))return
+ const key=location.hash.slice(12)
+ window.history.replaceState({},'',location.pathname+location.search)
+ try{
+ if(active()&&Number(key.split('.')[1])<account.expiry)throw Error('A newer membership is already active here.')
+ await activate(key,refreshPlan)
+ if(account.receipt?.order===localStorage.getItem('devfolio.checkoutId')){
+ localStorage.removeItem('devfolio.checkoutId')
+ localStorage.removeItem('devfolio.receipt')
+ localStorage.removeItem('devfolio.awaiting')
+ }
+ refreshPlan()
+ upgrade('approved')
+ }catch(error){
+ modal('Unable to open membership','<p>'+esc(error.message)+'</p><p>Open the original link in the same browser you used to pay. Contact support with your order number if you need help.</p>','Close',()=>dialog.close())
+ }
+ }
+ window.addEventListener('storage',async event=>{
+ if(event.key!=='devfolio.license'||!event.newValue||event.newValue!==savedLicense())return
+ try{
+ await activate(event.newValue,refreshPlan)
+ refreshPlan()
+ if(dialog.open&&dialog.classList.contains('checkout'))upgrade('approved')
+ }catch{toast('Reopen your membership link to check access.')}
+ })
+ window.addEventListener('hashchange',receiveMembership)
+ await receiveMembership()
+ if(location.hash.startsWith('#review='))review(dialog)
+ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#review='))review(dialog)})
+ monitor(refreshPlan,result=>{if(!dialog.open||dialog.className==='checkout')upgrade(result);else toast(result==='approved'?'Pro is active.':'Contact support to review your transfer.')})
  window.addEventListener('popstate',()=>{if(location.search.includes('edit'))editor();else if(!document.body.classList.contains('landing'))landing()})
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(b)act(b.dataset.act).catch(err=>toast(err.message))

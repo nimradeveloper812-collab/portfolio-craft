@@ -1,0 +1,43 @@
+import {configured,database,owner,customerId,submit,decide,notify} from '../lib/billing.js'
+import {amount} from '../public/price.js'
+
+export default async function orders(req,res){
+ res.setHeader('Cache-Control','private, no-store')
+ res.setHeader('Content-Type','application/json')
+ const reply=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data))}
+ if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return reply(405,{})
+ try{
+ let raw=req.body
+ if(raw===undefined){raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2000)return reply(413,{})}}
+ const data=typeof raw==='string'?JSON.parse(raw):raw
+ if(!data||JSON.stringify(data).length>2000)return reply(400,{})
+ const {action,id,reference,method,sender,credit}=data
+ const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
+ if(!configured())return reply(503,{})
+ const sql=await database()
+ if(action==='ready')return reply(200,{amount})
+ if(['list','approve','reject','retry'].includes(action)){
+ if(!owner(secret))return reply(403,{})
+ if(action!=='list'){
+ if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
+ if(action==='retry'){
+ const [row]=await sql`select * from devfolio_billing.orders where id=${id} and status='pending'`
+ if(row)await notify(sql,row)
+ }else{
+ if(action==='approve'&&(!data.confirmed||!/^[-A-Z0-9]{5,48}$/.test(credit)))return reply(400,{})
+ await decide(sql,id,credit,action==='reject')
+ }
+ }
+ const orders=await sql`select id,submitted,sender,method,reference,amount,credit,status,email,whatsapp,expiry from devfolio_billing.orders order by (id=${id||''}) desc,(status='pending') desc,submitted desc limit 200`
+ return reply(200,{orders})
+ }
+ const customer=customerId(secret)
+ if(!customer||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
+ if(action==='submit'){
+ if(data.amount!==amount||typeof sender!=='string'||!/^[-\p{L}\p{M} .’']{2,65}$/u.test(sender)||!['JazzCash','Easypaisa','SadaPay','NayaPay','Raast','Other bank'].includes(method)||typeof reference!=='string'||!/^[A-Z0-9][A-Z0-9-]{4,47}$/.test(reference))return reply(400,{})
+ await submit(sql,data,customer,req.headers['x-real-ip']||req.socket.remoteAddress,amount)
+ }else if(action!=='status')return reply(400,{})
+ const [row]=await sql`select status,expiry from devfolio_billing.orders where id=${id} and customer=${customer}`
+ return reply(row?200:404,row||{})
+ }catch(error){return reply(error.code==='23505'?409:error.message==='Rate'?429:503,{})}
+}

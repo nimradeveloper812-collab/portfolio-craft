@@ -516,3 +516,27 @@ article[lang=de] .sitebar nav{gap:1em;flex-wrap:wrap}
  #printCV p{font-size:inherit;line-height:inherit;margin:3pt 0;white-space:pre-line}
  #printCV section>div{break-inside:avoid}
 }
+
+.repoLink{display:inline-flex;align-items:center;gap:5px;margin-top:14px;font-weight:650;font-size:14px}
+.blueprintMode .proHead{color:#f6fbff;background-color:#102a63;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:4cqw 4cqw;--button:#ccfbff;--label:#102a63}
+.blueprintBadge{width:30cqw;aspect-ratio:1;display:grid;place-items:center;border:1px dashed #93cdff;outline:1px solid #ffffff50;outline-offset:1cqw;transform:rotate(8deg);margin:5cqw auto}
+.blueprintBadge>*{width:88%;height:88%;object-fit:cover;transform:rotate(-8deg);border-radius:50%}
+.folioMode .proHead{text-align:center;border-block:6px double currentColor;--button:#94341a}
+.folioByline{display:flex;align-items:center;gap:14px;justify-content:center;letter-spacing:.22em;text-transform:uppercase;margin:4cqw auto 0}
+.folioByline>*{height:5em;width:5em;object-fit:cover;border-radius:50%}
+.folioMode .hero :is(p,.actions,small){justify-content:center;margin-inline:auto}
+.folioMode .proHead h1{font-weight:400;font-size:9cqw;letter-spacing:-.055em}
+.facetMode .proHead{background:#f2ecff;color:#35186c;--button:#5426af}
+.facets{display:grid;grid-template-columns:1fr 1fr;gap:1cqw;width:37cqw;margin:4cqw auto}
+.facets img{width:100%;height:18cqw;object-fit:cover;border-radius:0 50% 50%}
+.facets img:first-child{grid-column:span 2;border-radius:12cqw 12cqw 0 0}
+.facets img:last-child{transform:scaleX(1);border-radius:50% 0 50% 50%}
+.ledgerMode .proHead{background:#eff5ef;color:#193533;border-top:8px solid #186455;--button:#186455}
+.ledgerCard{width:32cqw;padding:3cqw;background:white;margin:4cqw auto;border-top:3px solid #ae8334;box-shadow:0 12px 30px #19353310}
+.ledgerCard>:first-child{width:10cqw;height:10cqw;object-fit:cover;border-radius:6px}
+.ledgerCard #skills{background:white;color:#193533;padding:1cqw 0;margin:0;max-width:100%}
+.ledgerCard .stack span{background:#edf5ed;color:#193533}
+.vectorMode .proHead{background:linear-gradient(120deg,#130e24,#35224c);color:white;--button:#ffc9ab;--label:#331527}
+.vectorBars{display:flex;gap:.6cqw;align-items:end;height:13cqw}
+.vectorBars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(#ffcf96,#ef77af 45%,#8856e3)}
+@container(max-width:650px){.ledgerCard,.facets{width:100%}.facets img{height:28cqw}.blueprintBadge{width:50cqw}.ledgerCard>:first-child{width:20cqw;height:20cqw}}

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "admin": "node scripts/admin.mjs",
+    "admin": "node -e \"console.log('https://portfolio-craft-alpha.vercel.app/#review=')\"",
     "test:billing": "node scripts/test-billing.mjs",
     "test": "node test.mjs"
   },
@@ -15,5 +15,8 @@
   "type": "module",
   "devDependencies": {
     "playwright-core": "1.66.0"
+  },
+  "dependencies": {
+    "postgres": "^3.4.11"
   }
 }

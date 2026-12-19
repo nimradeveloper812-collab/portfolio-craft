@@ -1,0 +1,43 @@
+# Devfolio payments · Owner guide
+
+**US$2 per month** website ka display price hai. Meezan mein **PKR 553** receive karne hain. Rate fixed hai. Bank automatic debit nahi karta. Har renewal alag transfer hai.
+
+## 1. Sirf pehli dafa setup
+
+1. [Supabase dashboard](https://supabase.com/dashboard) mein **PORTFOLIO-CRAFT** kholein. GPA project select na karein. Project active hona chahiye.
+2. **Connect → Transaction pooler → URI** select karein. PostgreSQL connection string copy karein, aam tor par port 6543 hota hai. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
+3. URI mein password placeholder ko project ke database password se replace karein. Password ke special characters URL-encode karein. Yeh Supabase login password, publishable key ya project URL se alag hota hai. URI poori private hai.
+4. [Vercel dashboard](https://vercel.com/dashboard) mein **portfolio-craft → Settings → Environment Variables** kholein. **Production** ke liye neeche dono variables save karein. Sensitive option available ho to use enable karein. Inhein chat, source code ya GitHub mein kabhi paste na karein.
+
+| Name | Value |
+| --- | --- |
+| BILLING_DATABASE_URL | Step 3 ki complete PostgreSQL URI |
+| BILLING_ADMIN_PASSWORD | Password manager se banaya hua alag random password, kam az kam 20 characters. 32 letters aur digits recommended. |
+
+5. **Deployments → latest production deployment → Redeploy** karein. Variables badalne ke baad bhi redeploy karein. [Vercel guide](https://vercel.com/docs/environment-variables/managing-environment-variables)
+6. [Payment review](https://portfolio-craft-alpha.vercel.app/#review=) kholein. Owner password enter karke **View transfers** dabayein. Pehli connection par website private database schema aur orders table banati hai. “No transfers yet” ya orders ki list aani chahiye.
+7. [Pricing](https://portfolio-craft-alpha.vercel.app/#pricing) par **Get Pro** kholein. Recipient name, number, IBAN aur price apni Meezan app se match karein. Agar unavailable aaye to payment accept na karein. Production variables, password encoding, active Supabase project aur redeployment check karein.
+
+## 2. Customer ka experience
+
+1. **Get Pro** par order number aur unpaid summary milti hai. Customer apni bank app, JazzCash, Easypaisa, SadaPay ya NayaPay mein Meezan Bank ko PKR 553 transfer karta hai. Raast supported ho to IBAN use kar sakta hai. Name NIMRA match na ho to transfer rok de.
+2. **I’ve made the transfer** ke baad sender ka naam, app aur transaction ID enter karke **Submit for review** dabata hai. Screenshot, WhatsApp, email ya key ki zaroorat nahi hai. Customer ko kabhi PIN ya OTP share nahi karna.
+3. **Awaiting approval** ka matlab request save hui hai. Review 24 hours ke andar karna hai. Customer tab band kar sakta hai. Wapas isi device aur browser profile mein aaye aur **Get Pro → Check status** use kare. Incognito avoid kare aur site data clear na kare.
+4. Approval ke baad visible page 30 seconds mein status dobara check karta hai. Receipt **Manage Pro → Download receipt** se milti hai. File khol kar Print → Save as PDF karein. Current membership ke dauran renewal karne se existing expiry ke baad ek month add hoga.
+
+## 3. Aap roz kya karein
+
+1. [Admin page](https://portfolio-craft-alpha.vercel.app/#review=) bookmark karein ya **Open Devfolio Admin.cmd** kholein. Sirf aapka owner password accept hoga. Admin panel open rakhein aur **Enable desktop alerts** par browser permission dein. Tab title mein pending count aayega. Browser sleep, notifications block ya tab band ho to desktop alert miss ho sakta hai. Din mein regularly pending list khud check karein.
+2. Har pending request ke liye Meezan app mein **received / credited** transaction check karein. Sender, PKR 553, time aur available reference match karein. Customer reference aur bank ka credit number alag ho sakte hain. Agar clear match na ho to pending rakhein. Sirf submitted ID ya notification se approve na karein.
+3. **Unique Meezan credit reference** mein apni statement ka transaction number daalein. **Approve transfer** dabayein aur confirmation check karein. Database ek hi credit reference ko dobara accept nahi karta. Customer ko koi reply bhejne ki zaroorat nahi hai.
+4. Agar request ghalat hai to **Reject** use karein. Customer ko support se rabta karne ka message milega. Refund requests order number ke saath individually review karein. Reject se paisay reverse nahi hote. Admin close kar dein jab computer kisi aur ko dena ho.
+5. Order number se specific request dekhne ke liye admin URL mein equals ke baad 12 characters likhein, DF- ke baghair. Dashboard ek waqt mein 200 records dikhata hai. Customer data aur backups ko private rakhein.
+
+## 4. Email aur WhatsApp alerts optional hain
+
+Admin page pehle setup karein. Alerts customer ki submitted request par trigger hote hain. Bank ka incoming credit khud detect karne ke liye separate merchant integration chahiye.
+
+- **Email** ke liye [Resend](https://resend.com/docs/api-reference/emails/send-email) mein sender domain verify karein. Vercel mein RESEND_API_KEY aur BILLING_FROM (verified sender email) save karein. Alert configured Gmail inbox mein jayega.
+- **WhatsApp** ke liye [Meta WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates/) se business sender configure karein. Owner ke receiving WhatsApp number se alag sender use karein. Approved template ki body mein do text parameters rakhein. Example — “Devfolio received transfer request DF-{{1}}. Open {{2}} to check the bank credit before approval.” Vercel variables WA_TOKEN, WA_PHONE_ID, WA_VERSION (supported version including v), WA_TEMPLATE aur WA_LANGUAGE (default en_US) set karein. Provider approvals aur fees apply ho sakti hain.
+- Redeploy karein. Dono notifications ek hi private review page kholti hain. Login karke review karein. Link kholne se payment approve nahi hoti. Provider acceptance ka matlab delivery confirm hona nahi hai. Agar koi provider fail ho to setup theek karke pending order par **Retry missing alerts** use karein.
+- Alerts ke baghair bhi admin list kaam karti hai. Browser notifications ke liye admin page khula hona chahiye. Real transfer, bank API aur external provider delivery ko local tests verify nahi karte.

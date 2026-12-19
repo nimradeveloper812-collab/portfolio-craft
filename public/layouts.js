@@ -6,6 +6,11 @@ export function professionalLayout(kind,parts){
  const end='</div>'
  const details=work+skills+career+education+highlights+contact
  switch(kind){
+ case 'Blueprint':return top+'<div class="proSplit">'+heading+'<div class="blueprintBadge">'+avatar+'</div></div>'+end+skills+work+career+services+highlights+education+contact
+ case 'Folio':return top+'<div class="folioByline">'+avatar+parts.label('Portfolio')+'</div>'+heading+end+work+career+education+skills+services+highlights+contact
+ case 'Facet':return top+'<div class="proSplit"><div class="facets">'+pictures+'</div>'+heading+'</div>'+end+work+services+career+skills+education+highlights+contact
+ case 'Ledger':return top+'<div class="proSplit">'+heading+'<div class="ledgerCard">'+avatar+skills+'</div></div>'+end+career+education+work+services+highlights+contact
+ case 'Vector':return top+heading+'<div class="vectorBars" aria-hidden="true">'+Array.from({length:66},(_,i)=>'<i style="height:'+Math.round(18+75*Math.sin(i*.13)**2*(.5+i/135))+'%"></i>').join('')+'</div>'+end+work+skills+highlights+career+services+education+contact
  case 'Orbit':return top+`<div class="proSplit">${heading}<div class="orbital"><i></i><i></i><i></i>${avatar}</div></div>`+end+skills+work+services+career+highlights+education+contact
  case 'Pocket':return top+`<div class="proSplit"><div class="handset">${art('wave')}</div>${heading}</div>`+end+work+services+skills+highlights+career+education+contact
  case 'Signal':{
@@ -43,7 +48,12 @@ export const examples=[
  ['Zoe Lin','Mobile Product Designer','I design mobile experiences that make daily routines a little easier.','Figma,Prototyping,SwiftUI','Wave audio player','Transit planner'],
  ['Riya Shah','Data Scientist','I use forecasting and statistical models to help cities plan for changing travel patterns.','Python,SQL,Tableau','Transit demand forecast','Bike route analysis'],
  ['Ali Khan','Product Manager','I work with design and engineering teams to build tools for independent businesses.','Roadmaps,Analytics,User research','Merchant onboarding','Inventory insights','ali'],
- ['Maya Lee','UX Researcher','I study how people find, compare and book trips across unfamiliar places.','Interviews,Usability testing,Research synthesis','Journey mapping','Travel diary study','maya']
+ ['Maya Lee','UX Researcher','I study how people find, compare and book trips across unfamiliar places.','Interviews,Usability testing,Research synthesis','Journey mapping','Travel diary study','maya'],
+ ['Ali Shah','Infrastructure Engineer','I build deployment pipelines for distributed teams and document the decisions behind them.','Linux,Docker,Go','Release manager','Container metrics','ali'],
+ ['Maya Rose','Design Researcher','Field notes and case studies on designing for small businesses.','Research,Strategy,Facilitation','Independent shops','Market studies','maya'],
+ ['Sara Park','Product Designer','I design digital experiences for brands in travel, culture and architecture.','Figma,Photography,Motion','Travel journal','House archive'],
+ ['Hassan Ali','Financial Analyst','I turn operating data into financial forecasts for growing companies.','Excel,Power BI,SQL','Cash flow planner','Quarterly forecast','ali'],
+ ['Ana Hasan','ML Engineer','I develop practical models to predict electricity demand and reduce waste.','Python,TensorFlow,SQL','Load forecasting','Grid insights']
 ]
 export function demoData(i){
  const [name,role,bio,skills,a,b,photo]=examples[i-9]

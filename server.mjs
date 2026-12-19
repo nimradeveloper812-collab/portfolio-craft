@@ -1,3 +1,4 @@
+import orders from './api/orders.js'
 import pro from './api/pro.js'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -16,6 +17,7 @@ http.createServer(async(req,res)=>{
  }
  try{
   const path=new URL(req.url,'http://localhost').pathname
+  if(path==='/api/orders')return orders(req,res)
   if(path==='/api/pro')return pro(req,res)
   if(path==='/'||path==='/index.html'){
    return send(await readFile('public/index.html'),200,'text/html; charset=utf-8')

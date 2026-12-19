@@ -1,4 +1,2 @@
 @echo off
-cd /d "%~dp0"
-node scripts/admin.mjs --open
-pause
+start "" "https://portfolio-craft-alpha.vercel.app/#review="

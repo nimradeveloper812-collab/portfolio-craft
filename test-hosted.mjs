@@ -14,7 +14,7 @@ try{
  const response=await page.goto(target||'http://127.0.0.1:3200/')
  assert.equal(response.status(),200)
  await page.waitForSelector('.card')
- assert.equal(await page.locator('.card').count(),25)
+ assert.equal(await page.locator('.card').count(),30)
  assert.equal(await page.locator('[data-act="login"],[data-act="account"],#account').count(),0)
  await checkPlan(page)
  await page.click('[data-demo="22"]')

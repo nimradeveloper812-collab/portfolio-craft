@@ -25,9 +25,14 @@ export const styles=[
  ['Pocket','Pocket','Creative','Mobile app design'],
  ['Signal','Signal','Data & AI','Data science'],
  ['Column','Column','Business','Product management'],
- ['Vista','Vista','Minimal','UX research','Light','Classic']
+ ['Vista','Vista','Minimal','UX research','Light','Classic'],
+ ['Blueprint','Blueprint','Developer','Systems engineering','Dark'],
+ ['Folio','Monograph','Minimal','Editorial case studies','Sand','Classic'],
+ ['Facet','Facet','Creative','Visual product design'],
+ ['Ledger','Ledger','Business','Financial analysis'],
+ ['Vector','Vector','Data & AI','Machine learning','Dark']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
-const order=[0,1,9,20,21,22,23,24,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
+const order=[0,1,9,25,26,27,28,29,20,21,22,23,24,11,5,3,12,13,14,15,6,16,17,10,7,18,2,19,8,4]
 let category='All templates', term='',tier=''
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()
@@ -55,8 +60,8 @@ function heart(i){
 const $=s=>document.querySelector(s)
 const faq=[
  ['Can I edit my portfolio on another device?', 'In Settings, choose Save backup. On your other device, use Restore backup at the bottom of this page and select the JSON file. Keep backups private. They include drafts and attachments, and do not transfer a Pro license.'],
- ['What can I build for free?', 'Create and download a website with any of 8 free designs, your projects, skills, contact details and attached CV. Preview all 25 templates before choosing.'],
- ['How does Pro work?', 'Pay Rs 499 by Easypaisa, then send your payment screenshot and browser code on WhatsApp. We review proof within 24 hours and send an activation key on approval. Renewal is manual. Check that Easypaisa shows Nimra before paying.'],
+ ['What can I build for free?', 'Create and download a website with any of 5 free designs, your projects, skills, contact details and attached CV. Preview all 30 templates before choosing.'],
+ ['How does Pro work?', 'Transfer PKR 553 to Meezan Bank and submit your sender name and transaction ID here. We review your payment within 24 hours. Once approved, Pro unlocks in this browser for one month. Renewal is manual.'],
  ['Can I get a receipt or request a refund?', 'For new payments, open Manage Pro after activation to download your receipt. Contact support with your order number for a refund request. We review each request individually.'],
  ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
  ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
@@ -92,9 +97,9 @@ export function home({brand,hasDraft,render,begin}){
  <div class="pitchCopy">
  <div class="kicker"><span>${I('spark',15)}</span> No-code portfolio builder</div>
  <h1>Your portfolio,<br><em>ready in minutes.</em></h1>
- <p>Bring your projects, skills and experience together in a personal website you can download and share.</p>
+ <p>Choose a design, add your work and download a complete portfolio website. Your projects, résumé and contact details, all in one place.</p>
  ${hasDraft?`<div class="resumeDraft">${cta('Continue editing')}<a href="#templates">Explore designs ${I('south',16)}</a></div>`:`<form class="quickStart">${I('profile',20)}<input type="text" maxlength="80" autocomplete="name" placeholder="Try your name in the preview" aria-label="Preview your name"><button type="submit" class="primary">Start free ${I('next',17)}</button></form>`}
- <div class="perks">${I('check',15)} 8 free templates ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
+ <div class="perks">${I('check',15)} 5 free templates ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
  </div>
  <div class="showcase">
  <div class="window">
@@ -104,7 +109,7 @@ export function home({brand,hasDraft,render,begin}){
  <div class="demoNav" aria-label="Example templates">${[1,0,5,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}"><i></i>${styles[i].title}${paid(styles[i].layout)?I('spark',12):''}</button>`).join('')}</div></div>
  </div></section>
  <section class="collection"><div class="wrap" id="templates">
- <div class="catalogHead"><h2>Explore templates</h2><span>25 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
+ <div class="catalogHead"><h2>Explore templates</h2><span>30 designs</span><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
  <div class="catalog">${cards}</div>
