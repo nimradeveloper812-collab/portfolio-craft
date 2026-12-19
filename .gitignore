@@ -14,3 +14,6 @@ setup.png
 .owner/
 plans.png
 checkout.png
+
+*.sqlite*
+.env*

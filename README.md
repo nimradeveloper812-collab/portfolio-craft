@@ -1,6 +1,6 @@
 # portfolio-craft
 
-Devfolio is a no-code portfolio builder with 30 customizable templates, live previews, automatic bio generation and standalone HTML export — without a customer login. Billing uses private PostgreSQL storage.
+Devfolio is a no-code portfolio builder with 30 customizable templates, live previews, automatic bio generation and standalone HTML export — without a customer login. Billing uses SQLite locally and a private Turso database on Vercel.
 
 ## Plans and payments
 
@@ -32,11 +32,11 @@ Career includes employment history and multiple qualifications. Services include
 
 ## Testing
 
-With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the local static server on port 3199 and write `landing.png`, `gallery.png`, `welcome.png`, `desktop.png`, `editor.png` and `phone.png`. You can also run `node test-hosted.mjs` for a local integration test with the API. The full owner tests require the local signing key to issue short-lived test credentials. Run `npm run test:billing` for isolated approval tests using a temporary PostgreSQL 16 instance (set PG_BIN to your PostgreSQL bin directory if needed).
+With Chrome installed, run `npm ci` followed by `npm test`. Tests launch the local static server on port 3199 and write `landing.png`, `gallery.png`, `welcome.png`, `desktop.png`, `editor.png` and `phone.png`. You can also run `node test-hosted.mjs` for a local integration test with the API. The full owner tests require the local signing key to issue short-lived test credentials. Run `npm run test:billing` for isolated approval tests using a temporary SQLite database.
 
 ## Hosting
 
-Deploy the repository root with the included `vercel.json`. Pro requires the Node functions at `/api/orders` and `/api/pro` and the included verification key. Use `npm start` locally.
+Deploy the repository root with the included `vercel.json`. Pro requires the Node functions at `/api/orders` and `/api/pro` and the included verification key. Use `npm start` locally. For persistent local billing set BILLING_SQLITE_FILE to a private .db path outside public/ and set BILLING_ADMIN_PASSWORD to at least 20 random characters. Vercel ignores local file paths. Configure the hosted database using PAYMENTS.md.
 
 See `prompts.md` for the generated sample assets and `public/font-license.txt` for DM Sans licensing.
 

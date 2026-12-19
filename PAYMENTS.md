@@ -4,19 +4,20 @@
 
 ## 1. Sirf pehli dafa setup
 
-1. [Supabase dashboard](https://supabase.com/dashboard) mein **PORTFOLIO-CRAFT** kholein. GPA project select na karein. Project active hona chahiye.
-2. **Connect → Transaction pooler → URI** select karein. PostgreSQL connection string copy karein, aam tor par port 6543 hota hai. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
-3. URI mein password placeholder ko project ke database password se replace karein. Password ke special characters URL-encode karein. Yeh Supabase login password, publishable key ya project URL se alag hota hai. URI poori private hai.
-4. [Vercel dashboard](https://vercel.com/dashboard) mein **portfolio-craft → Settings → Environment Variables** kholein. **Production** ke liye neeche dono variables save karein. Sensitive option available ho to use enable karein. Inhein chat, source code ya GitHub mein kabhi paste na karein.
+1. [Turso dashboard](https://app.turso.tech/) par Free plan mein **portfolio-craft** naam ka alag SQLite database select karein. Customer orders ke liye isi database ko rakhein.
+2. Database ka URL copy karein. Yeh libsql:// se shuru hota hai. Is database ke liye read/write token banayein aur password manager mein save karein. [Turso client guide](https://docs.turso.tech/sdk/ts/reference)
+3. [Vercel dashboard](https://vercel.com/nimradeveloper812-collabs-projects/portfolio-craft/settings/environment-variables) mein **Settings → Environment Variables** kholein.
+4. **Production** ke liye neeche teen variables save karein. Secrets ke liye Sensitive option enable karein. Token aur password chat ya GitHub mein kabhi paste na karein.
 
 | Name | Value |
 | --- | --- |
-| BILLING_DATABASE_URL | Step 3 ki complete PostgreSQL URI |
-| BILLING_ADMIN_PASSWORD | Password manager se banaya hua alag random password, kam az kam 20 characters. 32 letters aur digits recommended. |
+| TURSO_DATABASE_URL | Database ka libsql:// URL |
+| TURSO_AUTH_TOKEN | Isi database ka read/write token |
+| BILLING_ADMIN_PASSWORD | Password manager se alag random password banayein, kam az kam 20 characters. 32 letters aur digits recommended. |
 
 5. **Deployments → latest production deployment → Redeploy** karein. Variables badalne ke baad bhi redeploy karein. [Vercel guide](https://vercel.com/docs/environment-variables/managing-environment-variables)
-6. [Payment review](https://portfolio-craft-alpha.vercel.app/#review=) kholein. Owner password enter karke **View transfers** dabayein. Pehli connection par website private database schema aur orders table banati hai. “No transfers yet” ya orders ki list aani chahiye.
-7. [Pricing](https://portfolio-craft-alpha.vercel.app/#pricing) par **Get Pro** kholein. Recipient name, number, IBAN aur price apni Meezan app se match karein. Agar unavailable aaye to payment accept na karein. Production variables, password encoding, active Supabase project aur redeployment check karein.
+6. [Payment review](https://portfolio-craft-alpha.vercel.app/#review=) kholein. Owner password enter karke **View transfers** dabayein. Pehli connection par website billing_orders table banati hai. “No transfers yet” ya orders ki list aani chahiye.
+7. [Pricing](https://portfolio-craft-alpha.vercel.app/#pricing) par **Get Pro** kholein. Recipient name, number, IBAN aur price apni Meezan app se match karein. Agar unavailable aaye to payment accept na karein. Production variables, Turso database URL aur token aur redeployment check karein.
 
 ## 2. Customer ka experience
 

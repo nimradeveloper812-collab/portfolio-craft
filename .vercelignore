@@ -4,3 +4,6 @@ scripts/
 !public/*.png
 *.db*
 test*.mjs
+
+*.sqlite*
+.env*

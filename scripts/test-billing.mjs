@@ -1,21 +1,14 @@
-import {mkdtempSync,writeFileSync} from 'node:fs'
+import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {spawn,execFileSync} from 'node:child_process'
+import {spawn} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
-const dir=mkdtempSync(join(tmpdir(),'dfpg-'))
-const path=process.env.PG_BIN||'C:/Program Files/PostgreSQL/16/bin'
-const run=(exe,...args)=>execFileSync(join(path,exe),args,{windowsHide:true,stdio:'ignore',timeout:35000})
-const pw=randomBytes(30).toString('hex')
+const dir=mkdtempSync(join(tmpdir(),'dfsqlite-'))
 const admin=randomBytes(24).toString('hex')
-const data=join(dir,'db')
-writeFileSync(join(dir,'pw'),pw)
-run('initdb','-D',data,'--encoding=UTF8','--locale=C','-U','devfolio','--auth=scram-sha-256','--pwfile='+join(dir,'pw'))
-run('pg_ctl','start','-D',data,'-t','12','-l',join(dir,'log'),'-o','-h 127.0.0.1 -p 55478','-W')
-await new Promise(resolve=>setTimeout(resolve,1800))
-const store=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'3267',BILLING_DATABASE_URL:'postgres://devfolio:'+pw+'@127.0.0.1:55478/postgres',BILLING_ADMIN_PASSWORD:admin,RESEND_API_KEY:'',WA_TOKEN:''},stdio:'inherit'})
+const start=()=>spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'3267',VERCEL:'',TURSO_DATABASE_URL:'',BILLING_SQLITE_FILE:join(dir,'orders.db'),BILLING_ADMIN_PASSWORD:admin,RESEND_API_KEY:'',WA_TOKEN:''},stdio:'inherit'})
+let store=start()
 let browser
 try{
  browser=await chromium.launch({channel:'chrome'})
@@ -39,6 +32,10 @@ try{
  }
  await submit('TEST12345')
  assert.equal((await buyer.request.post(root+'api/orders',{data:{action:'approve',id,credit:'TX12345',confirmed:true}})).status(),403)
+ const stopped=new Promise(resolve=>store.once('exit',resolve))
+ store.kill();await stopped
+ store=start()
+ await new Promise(resolve=>store.stdout?.once('data',resolve)||setTimeout(resolve,1200))
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('#checkStatus')
@@ -78,9 +75,8 @@ try{
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('.activeMark')
- console.log('Passed real local PostgreSQL, mobile transfer, pending, authorization, receipt, duplicate and renewal checks')
+ console.log('Passed SQLite persistence across restart, mobile transfer, pending, authorization, receipt, duplicate and renewal checks')
 }finally{
  store.kill()
  await browser?.close()
- run('pg_ctl','stop','-D',data,'-m','fast','-W')
 }
