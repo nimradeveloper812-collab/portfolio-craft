@@ -15,7 +15,7 @@ export default async function orders(req,res){
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
  const issue=setupIssue()
  if(action==='ready'&&(!issue||issue==='owner_setup')){
- try{await checkStorage()}catch(e){return reply(503,{error:'storage_unavailable',storage:storageIssue(e)})}
+ try{await checkStorage()}catch(e){return reply(503,{error:'storage_unavailable',storage:await storageIssue(e)})}
  if(!issue)return reply(200,{amount})
  return reply(503,{error:'setup_required',storage:'connected'})
  }
