@@ -75,6 +75,11 @@ try{
  const card=owner.locator('.reviewList section').filter({hasText:'PENDING'}).first()
  await card.locator('input').first().fill(credit)
  await card.locator('input[type=date]').fill(new Date(Date.now()-86400000).toISOString().slice(0,10))
+ await owner.fill('.transferSearch','NoSuchBuyer')
+ assert.equal(await owner.locator('.reviewList section').count(),0)
+ await owner.fill('.transferSearch','test buyer')
+ assert.equal(await card.locator('input').first().inputValue(),credit)
+ await owner.fill('.transferSearch','')
  await card.locator('.primary').click()
  }
  await approve('BANK1234')

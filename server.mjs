@@ -3,7 +3,7 @@ import pro from './api/pro.js'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 
-const types={jpg:'image/jpeg',js:'text/javascript',css:'text/css',woff2:'font/woff2'}
+const types={jpg:'image/jpeg',svg:'image/svg+xml',js:'text/javascript',css:'text/css',woff2:'font/woff2'}
 const headers={
  'Cache-Control':'no-store',
  'X-Content-Type-Options':'nosniff',

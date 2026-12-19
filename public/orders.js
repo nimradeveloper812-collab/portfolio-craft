@@ -76,6 +76,7 @@ export function review(dialog){
  <p><b>WhatsApp</b> · Set up a separate sender in <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a>. Set <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_VERSION</code>, <code>WA_TEMPLATE</code> and <code>WA_LANGUAGE</code>. Use an approved template with two body fields for the order ID and review link.</p>
  </details></div>
  <div class="incoming" role="status" hidden></div><div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
+ <input class="transferSearch" type="search" aria-label="Search transfers" placeholder="Find sender, order ID or transaction reference">
  <div class="reviewList"></div>
  <div class="bankReminder">${I('shield',18)} Verify the credit in Meezan Bank before approving a request.</div>
  </div></div>`
@@ -107,20 +108,34 @@ export function review(dialog){
  }
  }
  const matches=(row,key)=>key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
+ const search=find('.transferSearch')
+ const edits=new Map()
+ search.oninput=()=>draw()
  function draw(){
+ for(const section of list.querySelectorAll('section[data-order]')){
+ const fields=section.querySelectorAll('input')
+ if(fields.length)edits.set(section.dataset.order,[fields[0].value,fields[1].value])
+ }
+ const query=search.value.trim().toLowerCase()
+ const results=orders.filter(o=>[o.sender,'DF-'+o.id,o.reference,o.method,o.paid_on].join(' ').toLowerCase().includes(query))
  const tabs=find('.reviewFilters')
  tabs.replaceChildren()
- for(const key of ['all','pending','approved','rejected','expiring','expired','cancelled']){
- const count=key==='all'?orders.length:orders.filter(o=>matches(o,key)).length
+ for(const key of ['all','pending','approved','active','expiring','expired','cancelled','renewed','rejected']){
+ const count=results.filter(o=>matches(o,key)).length
  const tab=button((key==='all'?'All':key==='expiring'?'Ends in 3 days or less':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
  tab.setAttribute('aria-pressed',String(filter===key))
  tabs.append(tab)
  }
  list.replaceChildren()
- const visible=orders.filter(o=>matches(o,filter))
+ const visible=results.filter(o=>matches(o,filter))
+ if(query&&!visible.length){
+ list.innerHTML='<div class="emptyTransfers"><strong>No matching transfers</strong><p>Try another name, reference or status.</p></div>'
+ return
+ }
  if(!visible.length)list.innerHTML=`<div class="emptyTransfers"><span>${I('wallet',26)}</span><strong>${orders.length?'No '+filter+' transfers':'No transfers yet'}</strong><p>${orders.length?'Select All to view other requests.':'New payment requests will appear here automatically.'}</p></div>`
  for(const row of visible){
  const card=document.createElement('section')
+ card.dataset.order=row.id
  const header=document.createElement('h3')
  header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
  card.append(header)
@@ -154,6 +169,7 @@ export function review(dialog){
  label.textContent='Payment date on Meezan statement (PKT)'
  const date=document.createElement('input')
  date.type='date';date.max=today();date.required=true
+ if(edits.has(row.id))[input.value,date.value]=edits.get(row.id)
  label.append(date)
  const approve=button('Approve transfer',()=>{
  const credit=input.value.trim().toUpperCase()

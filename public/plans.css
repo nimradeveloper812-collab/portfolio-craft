@@ -160,3 +160,12 @@ dialog.checkout{padding:0;width:min(920px,95vw);max-width:none;max-height:94dvh;
 .termDates dt{color:#625d76}.termDates dd{margin:0;text-align:right;font-weight:600}
 .reviewList label{display:block;font-size:13px}
 @media(max-width:500px){.termDates{grid-template-columns:1fr;gap:3px}.termDates dd{text-align:left;margin-bottom:6px}}
+ .reviewPanel .transferSearch{width:100%;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:white;color:#202039;font:inherit}
+.fields .portfolioCheck,.checkRows button{display:flex;align-items:center;gap:9px;width:100%;color:#5031c4;background:#f2efff;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;text-align:left}
+.portfolioCheck b,.checkRows svg:last-child{margin-left:auto}
+.fields .portfolioCheck.complete,.checkRows button.complete{color:#13634d;background:#ecf9f3}
+.checkRows{display:grid;gap:7px;margin:10px 0}
+.checkRows button{padding:14px;font-size:14px}
+.checkRows button:hover,.fields .portfolioCheck:hover{box-shadow:inset 0 0 0 1px currentColor}
+.skillChoices button[hidden]{display:none}
+@media(max-width:420px){.fields .portfolioCheck{font-size:12px;gap:5px;padding:10px 7px}.fields .portfolioCheck svg:first-child{display:none}}

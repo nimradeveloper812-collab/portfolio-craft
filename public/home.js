@@ -77,7 +77,9 @@ const cta=(text,action='begin')=>`<button class="primary" data-act="${action}">$
 const previews=new ResizeObserver(entries=>entries.forEach(({target,contentRect})=>{
  target.firstElementChild.style.transform='scale('+contentRect.width/1000+')'
 }))
+let catalogObserver
 export function home({brand,hasDraft,render,begin}){
+ catalogObserver?.disconnect()
  const root=$('#home')
  const start=hasDraft?'Continue editing':'Start building'
  const create=hasDraft?'Continue editing':'Start building'
@@ -85,7 +87,7 @@ export function home({brand,hasDraft,render,begin}){
  const style=styles[i]
  return `<div class="card" data-index="${i}">
  <button class="example" data-act="look:${i}" aria-label="Preview ${style.title}">
- <div class="mini" inert><div class="canvas">${render(style,i)}</div></div>
+ <div class="mini" inert><div class="canvas"></div></div>
  ${paid(style.layout)?badge:'<span class="tier freeTier">Free</span>'}<span class="overlay">${I('eye')} Preview</span></button>
  <div class="cardInfo"><div><h3>${style.title}</h3><p>${style.description}</p></div>${heart(i)}<button class="useCard" data-act="use:${i}" aria-label="Use ${style.title} template">${paid(style.layout)&&!active()?'Get Pro':'Use template'} ${I('next',15)}</button></div></div>`
  }).join('')
@@ -127,7 +129,26 @@ export function home({brand,hasDraft,render,begin}){
  </section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
  <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
- root.querySelectorAll('.mini').forEach(node=>previews.observe(node))
+ catalogObserver=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+ if(!isIntersecting||!target.isConnected)continue
+ catalogObserver.unobserve(target)
+ const i=Number(target.dataset.index)
+ target.querySelector('.canvas').innerHTML=render(styles[i],i)
+ fitMiniatures(target)
+ }
+ },{rootMargin:'650px 0px'})
+ root.querySelectorAll('.card').forEach(card=>catalogObserver.observe(card))
+ fitMiniatures(root.querySelector('.showcase'))
+ const menu=$('.hamb')
+ menu.setAttribute('aria-expanded','false')
+ const closeMenu=()=>{
+ $('.top').classList.remove('show')
+ menu.setAttribute('aria-expanded','false')
+ }
+ root.onkeydown=e=>{
+ if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus()}
+ }
  const trial=$('.quickStart'),preview=$('.showDemo')
  let chosen=1
  function demoPreview(){
@@ -153,7 +174,7 @@ export function home({brand,hasDraft,render,begin}){
  root.querySelectorAll('[data-tier]').forEach(b=>b.setAttribute('aria-pressed',!b.dataset.tier))
  filter()
  }
- if(e.target.closest('a,button:not(.hamb)'))$('.top').classList.remove('show')
+ if(!e.target.closest('.hamb'))closeMenu()
  const pick=e.target.closest('[data-tier]')
  if(pick||e.target.closest('.noResults button,.savedList')){
  tier=pick?.dataset.tier||''

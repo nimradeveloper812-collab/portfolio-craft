@@ -15,6 +15,9 @@ const image=x=>/^\/(maya|wave|orb|villa|bloom|ali|horizon|flux)\.jpg$|^data:imag
 const btn=(act,icon,text='',cls='',title=text||act)=>`<button type="button" class="${cls}" data-act="${act}" title="${esc(title)}">${I(icon)}${text}</button>`
 function toast(msg){$('#toast').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',3400)}
 const tracks={
+ 'Software Engineer':['JavaScript','Python','Java','C++','SQL','Git','REST APIs','Testing'],
+ 'Computer Science Student':['Python','C++','Data structures','Algorithms','SQL','Git'],
+ 'Web Developer':['HTML','CSS','JavaScript','React','Node.js','Git'],
  'Architect':['Architecture','Interiors','AutoCAD','SketchUp'],
  'Consultant':['Strategy','Research','Project management','Communication'],
  'Photographer':['Photography','Lightroom','Photo editing'],
@@ -161,6 +164,26 @@ function markup(p){
 }
 function site(){
  frame.innerHTML=markup(p)
+ updateCheck()
+}
+function checklist(){
+ const email=p.email?.trim()
+ const contacts=['github','linkedin','dribbble'].some(key=>url(p[key]))
+ return [
+ ['Profile','Name and title',p.name.trim()&&p.role.trim()],
+ ['Profile','About me',p.bio?.trim()],
+ ['Skills','Key skills',skills().length],
+ ['Projects','Project with a description',p.projects.some(item=>item.title?.trim()&&item.detail?.trim())],
+ ['Career','Education or experience',p.school?.trim()||p.degree?.trim()||p.experience.some(item=>item.title?.trim())],
+ ['Links',email?'Valid email address':'Contact information',email?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email):contacts||p.phone?.trim()]
+ ]
+}
+function updateCheck(){
+ const control=$('.portfolioCheck')
+ if(!control)return
+ const items=checklist(),done=items.filter(item=>item[2]).length
+ control.innerHTML=I('check',16)+'Portfolio checklist <b>'+done+' / '+items.length+'</b>'+I('next',15)
+ control.classList.toggle('complete',done===items.length)
 }
 let hasDraft=false
 function example(style,i,name,role){
@@ -418,8 +441,10 @@ function fields(s){
  if(s==='Profile')return photo('photo')+field('name','Full name','Your name')+field('role','Professional title','Choose or type a role').replace('<input','<input list="roles"')+roleList()+
  `<div class="bio">${field('bio','About me','Write a few lines or generate a bio.',true)}${btn('bio','spark','Generate bio')}</div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+(['Form','Petal','Lens','Poster','Flux','Horizon','Pocket','Vista'].includes(p.layout)?'<h4>Cover photo</h4>'+photo('cover'):'')
  if(s==='Skills'){
- const options=[...new Set([...(Object.hasOwn(tracks,p.role)?tracks[p.role]:[]),...Object.values(tracks).flat()])]
- return `<p>Select your areas of expertise or add a custom skill.</p><div class="chips">${skills().map(x=>skillButton(x,true)).join('')}</div><div class="custom"><input aria-label="Custom skill" placeholder="Add another skill" id="custom">${btn('custom','plus','','outline','Add skill')}</div>Suggested skills<div class="chips">${options.filter(x=>!skills().includes(x)).map(x=>skillButton(x,false)).join('')}</div>`
+ const role=p.role.toLowerCase().replace(/front[- ]end/g,'frontend').replace(/back[- ]end/g,'backend')
+ const match=Object.keys(tracks).find(key=>role.includes(key.toLowerCase()))
+ const options=[...new Set([...(tracks[match]||[]),...Object.values(tracks).flat()])]
+ return `<p>Choose a skill or type your own and press Enter.</p><div class="chips">${skills().map(x=>skillButton(x,true)).join('')}</div><div class="custom"><input aria-label="Custom skill" placeholder="Find or add a skill" id="custom" maxlength="80">${btn('custom','plus','','outline','Add skill')}</div><span id="suggestions">Suggested skills</span><div class="chips skillChoices">${options.filter(x=>!skills().some(y=>y.toLowerCase()===x.toLowerCase())).map(x=>skillButton(x,false)).join('')}</div>`
  }
  if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+(active()?field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button. Your provider manages time slots and confirmations.</p>':proOnly('Calendar booking and PDF résumé'))+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+btn('print','content',active()?'Print / Save PDF':'Print / Save PDF · Pro','outline')+'<p>Select Save as PDF in the print dialog to create a CV from your details.</p>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
  if(s==='Career')return listFields('experience')+'<h4>Education</h4>'+field('degree','Degree or course','Your qualification')+field('school','School or institution','Your institution')+field('year','Year or dates','2024 – 2026')+listFields('studies')
@@ -443,6 +468,8 @@ function panel(){
  $('#fields').innerHTML=`<div class="fields options">${heading}${tab==='Content'?fields(current):tab==='Design'?'Color theme'+choices('theme',['Light','Sand','Dark'])+'Typography'+choices('font',['Modern','Classic'])+`<label>Image corner radius<input type="range" min="0" max="48" data-field="radius" value="${Number(p.radius)}"></label>`+'Templates'+templateOptions():publishing()+'<p>Drafts, photos and PDFs are saved in this browser. Clearing site data removes your draft. Download a copy before you leave a shared device.</p>'+btn('download','download','Download website','outline')+btn('generate','spark','Start a new portfolio','outline')+(hasDraft?btn('clear','trash','Clear saved draft','outline'):'')}</div>`
  syncHistory()
  $('.mobileState').textContent=$('#saved').textContent
+ $('.stepHeading').insertAdjacentHTML('afterend','<button type="button" data-act="checklist" class="portfolioCheck"></button>')
+ updateCheck()
  if(current==='Design')fitMiniatures($('#fields'))
  $('.foot').innerHTML=(pos===0&&!hasDraft?btn('generate','spark','Start with my details','start'):'')+(pos>0?btn('open:'+route[pos-1],'prev','','outline','Back to '+route[pos-1]):'')+(current==='Media'&&!active()?btn('open:Links','next','Continue to Links','primary'):pos>=0&&pos<route.length-1?btn('open:'+route[pos+1],'next','Next: '+route[pos+1],'primary forward'):btn('download','download','Download website','primary'))
 }
@@ -467,11 +494,16 @@ async function download(){
  credit.style.cssText='display:block;padding:16px;text-align:center;font:600 14px DM,Arial;background:#f2efff;color:#5733cd'
  clone.append(credit)
  }
+ const asset=async path=>{
+ const response=await fetch(path)
+ if(!response.ok)throw Error('Download interrupted. Check your connection and try again.')
+ return response
+ }
  const embed=async path=>{
-  const blob=await (await fetch(path)).blob()
+  const blob=await (await asset(path)).blob()
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})
  }
- const style=await (await fetch('/style.css')).text()
+ const style=await (await asset('/style.css')).text()
  const css=style.replaceAll('/dm.woff2',await embed('/dm.woff2')).replaceAll('url(/code.jpg)',p.layout!=='Code'?'none':'url('+await embed('/code.jpg')+')')
  for(const img of clone.querySelectorAll('img'))if(!img.src.startsWith('data:'))img.src=await embed(img.src)
  const html=`<!doctype html><html lang="${language(p)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${tools?tools.sharing(p,esc):`<title>${esc(p.title||p.name)}</title>`}<style>${css}</style><body class="live"><main><section id="stage"><div id="frame">${clone.outerHTML}</div></section></main>${tools?tools.analytics(p):''}</body></html>`
@@ -498,7 +530,7 @@ async function act(action){
  const [a,k,index]=action.split(':')
  switch(a){
  case 'home':window.history.pushState({},'', '/');landing();break
- case 'nav':$('.top').classList.toggle('show');break
+ case 'nav':$('.hamb').setAttribute('aria-expanded',String($('.top').classList.toggle('show')));break
  case 'begin':begin(trialName()?+$('.demoNav [aria-pressed=true]').dataset.demo:undefined);break
  case 'demo':look(+k,true);break
  case 'look':look(+k);break
@@ -514,7 +546,11 @@ async function act(action){
  case 'freeDesign':dialog.close();landing();window.history.pushState({},'', '/#templates');$('[data-tier=free]').click();$('#templates').scrollIntoView();break
  case 'activate':case 'upgrade':upgrade(a);break
  case 'print':if(!active())return upgrade();await activate(savedLicense(),refreshPlan);account.tools.printCV(p,esc,collections);break
- case 'download':await download();break
+ case 'checklist':
+ modal('Portfolio checklist','<p>Review your details before sharing. Choose any item to edit it. All suggestions are optional.</p><div class="checkRows">'+checklist().map(([part,label,done])=>btn('jump:'+part,done?'check':'plus',label+I('next',15),done?'complete':'',label)).join('')+'</div>'+btn('download','download','Download website','primary'))
+ break
+ case 'jump':dialog.close();await act('open:'+k);break
+ case 'download':if(dialog.open&&dialog.querySelector('.checkRows'))dialog.close();await download();break
  case 'bio':{
  record()
  p.autoBio=true
@@ -632,6 +668,16 @@ async function start(){
   const b=e.target.closest('[data-act]');if(b)act(b.dataset.act).catch(err=>toast(err.message))
  })
  document.addEventListener('input',e=>{
+ if(e.target.id==='custom'){
+ const query=e.target.value.trim().toLowerCase()
+ let count=0
+ for(const chip of document.querySelectorAll('.skillChoices button')){
+ chip.hidden=!chip.textContent.toLowerCase().includes(query)
+ if(!chip.hidden)count++
+ }
+ $('#suggestions').textContent=!query?'Suggested skills':count?'Matching skills':'Press Enter to add your own skill'
+ return
+ }
   const el=e.target,key=el.dataset.field;if(!key)return
   if(!el.dataset.edited||el.type==='checkbox')record()
   if(key==='bio')p.autoBio=false
