@@ -8,7 +8,7 @@ try{
  if(server)await new Promise(resolve=>server.stdout.once('data',resolve))
  const map=await(await fetch(root+'sitemap.xml')).text()
  const entries=[...map.matchAll(/<loc>(.*?)<\/loc>/g)]
- assert.equal(entries.length,3)
+ assert.equal(entries.length,4)
  for(const [,link] of entries){
  assert.ok(link.startsWith(domain))
  const response=await fetch(root+link.slice(domain.length))
@@ -24,6 +24,15 @@ try{
  page.setDefaultTimeout(12000)
  const errors=[]
  page.on('pageerror',e=>errors.push(e))
+ await page.goto(root+'portfolio-project-examples.html')
+ assert.equal(await page.locator('article').count(),4)
+ assert.ok(await page.locator('#worksheet button').isDisabled())
+ const sentences=['A sample <input> failed.','I fixed the form.','I checked both cases.']
+ for(const [i,value] of sentences.entries())await page.locator('textarea').nth(i).fill(value)
+ assert.equal(await page.textContent('output'),sentences.join(' '))
+ assert.ok(await page.locator('#worksheet button').isEnabled())
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ console.log('Passed project worksheet, plain text and mobile layout checks')
  await page.goto(root)
  await page.waitForSelector('.quickStart')
  assert.match(await page.innerText('.pitchCopy h1'),/Free portfolio\s+website builder/i)

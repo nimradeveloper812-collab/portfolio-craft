@@ -1,4 +1,8 @@
-# portfolio-craft
+# Devfolio · Portfolio Craft
+
+[Open Devfolio](https://devfolio-craft.nimradev.site/) · [Compare free templates](https://devfolio-craft.nimradev.site/free-portfolio-templates.html) · [Student portfolio guide](https://devfolio-craft.nimradev.site/student-portfolio-guide.html)
+
+Building a portfolio from a class project? Try the [project description worksheet and examples](https://devfolio-craft.nimradev.site/portfolio-project-examples.html). Write down the problem, your contribution and how you checked the result. Copy the finished description into **Projects**, preview the site on mobile, then download a single HTML file.
 
 Devfolio is a no-code portfolio builder with 30 customizable templates, live previews, automatic bio generation and standalone HTML export — without a customer login. Billing uses SQLite locally and a private Turso database on Vercel.
 

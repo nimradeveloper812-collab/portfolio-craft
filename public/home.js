@@ -127,7 +127,8 @@ export function home({brand,hasDraft,render,begin}){
  <h2>Build your portfolio in three steps</h2>
  <div class="guide">
  ${[['grid','Choose a template','Preview each design on a phone or desktop. Pick the layout that fits your work.'],['profile','Add your details','Describe your experience, services and achievements. Add work samples and a CV.'],['download','Share your website','Download one HTML file with your photos and CV included. Share it directly or upload it to a web host.']].map(([icon,title,desc],i)=>`<div>${I(icon,24)}<h3>${i+1}. ${title}</h3><p>${desc}</p></div>`).join('')}
- </div><p><a href="/student-portfolio-guide.html">Read the student portfolio guide with project examples →</a></p>${cta(create)}
+ </div><p><a href="/student-portfolio-guide.html">Student portfolio guide →</a></p>
+ <p><a href="/portfolio-project-examples.html">Write a project description with examples →</a></p>${cta(create)}
  </section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
  <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
