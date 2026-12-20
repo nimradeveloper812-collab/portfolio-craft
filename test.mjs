@@ -71,9 +71,10 @@ try{
  await page.click('[data-act="look:0"]')
  await page.click('[data-act="screen:mobile"]')
  await page.click('dialog [data-act="use:0"]')
- for(const [key,value] of Object.entries({name:'Nimra Khan',role:'Data Analyst',degree:'BS Computer Science'}))await page.fill('dialog [name='+key+']',value)
+ for(const [key,value] of Object.entries({name:'Nimra Khan',role:'Data Analyst',degree:'BS Computer Science',email:'demo+work@example.com',linkedin:'in/demo-user'}))await page.fill('dialog [name='+key+']',value)
  await page.selectOption('dialog select','1')
  assert.equal(await page.inputValue('dialog [name=name]'),'Nimra Khan')
+ assert.equal(await page.locator('.reviewStyle select[name=design]').count(),1)
  assert.equal(await page.textContent('.reviewStyle .codeMode h1 b'),'Nimra Khan')
  await page.selectOption('dialog select','0')
  await page.screenshot({path:'setup.png'})
@@ -86,6 +87,9 @@ try{
  await page.click('[data-act="skill:Python"]')
  assert.match(await page.textContent('#frame .hero p'),/Python/)
  await page.click('[data-act="open:Profile"]')
+ await page.fill('[data-field=focus]','Frontend internship')
+ await page.fill('[data-field=workMode]','Remote')
+ await page.fill('[data-field=startDate]','July 2027')
  const photoPicker=page.waitForEvent('filechooser')
  await page.click('[data-act="upload:photo"]')
  await (await photoPicker).setFiles({name:'avatar.png',mimeType:'image/png',buffer:png1x1})
@@ -103,6 +107,10 @@ try{
  await page.click('[data-act="undo"]')
  assert.equal(await page.locator('[data-field="projects.1.title"]').count(),0)
  await page.fill('[data-field="projects.0.contribution"]','Technical lead')
+ await page.fill('[data-field="projects.0.challenge"]','Reduce duplicate submissions')
+ await page.fill('[data-field="projects.0.date"]','Jan – Mar 2026')
+ await page.fill('[data-field="projects.0.demoUrl"]','demo.example.com/view')
+ await page.fill('[data-field="projects.0.tech"]','TypeScript, React')
  await page.fill('[data-field="projects.0.repository"]','https://github.com/example/project')
  await page.click('[data-act="add:projects"]')
  await page.fill('[data-field="projects.1.title"]','Second project')
@@ -123,6 +131,10 @@ try{
    else await page.fill('[data-field="'+key+'.0.detail"]','Details for '+key)
   }
  }
+ await page.fill('[data-field=github]','@demo-user')
+ await page.fill('[data-field=whatsapp]','+92 300 1234567')
+ await page.fill('[data-field=personalSite]','study.example.com')
+ await page.fill('[data-field=contactNote]','Open to student projects.')
  const picker=page.waitForEvent('filechooser')
  await page.click('[data-act=pdf]')
  await (await picker).setFiles({name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%Test CV\n%%EOF')})
@@ -142,6 +154,12 @@ try{
   }
   assert.match(content,/Download CV/)
   assert.match(content,/Technical lead/)
+  for(const item of ['Reduce duplicate submissions','Frontend internship','Open to student projects.','July 2027'])assert.ok(content.includes(item),i+' missing '+item)
+  assert.equal(await page.getAttribute('#frame .actions a[href*="linkedin.com"]','href'),'https://www.linkedin.com/in/demo-user')
+  assert.equal(await page.getAttribute('#frame #contact a[href*="linkedin.com"]','href'),'https://www.linkedin.com/in/demo-user')
+  assert.equal(await page.getAttribute('#frame #contact a[href*="github.com"]','href'),'https://github.com/demo-user')
+  assert.equal(await page.getAttribute('#frame #contact a[href*="wa.me"]','href'),'https://wa.me/923001234567')
+  assert.equal(await page.getAttribute('#frame .projectActions a','href'),'https://demo.example.com/view')
   assert.equal(await page.getAttribute('#frame a[aria-label="Source code"]','href'),'https://github.com/example/project')
   if(i>=20){
    const pendingDownload=page.waitForEvent('download')
@@ -174,6 +192,26 @@ try{
  assert.equal(await offline.textContent('h1 b'),'Nimra Khan')
  assert.ok(await offline.locator('.sitebar img').evaluate(el=>el.naturalWidth>0))
  assert.ok((await offline.getAttribute('a[download="CV.pdf"]','href'))?.startsWith('data:application/pdf;base64,'))
+ assert.equal(await offline.getAttribute('a[href^="mailto:"]','href'),'mailto:demo%2Bwork@example.com')
+ const opened=[]
+ await offline.context().route(/^https?:/,route=>{
+ opened.push(route.request().url())
+ return route.fulfill({contentType:'text/html',body:'Test destination'})
+ })
+ await offline.context().setOffline(false)
+ await offline.setViewportSize({width:375,height:800})
+ assert.ok(await offline.locator('article').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ for(const selector of ['.actions a[href*="mail.google.com"]','#contact a[href*="mail.google.com"]','#contact a[href*="linkedin.com"]','#contact a[href*="wa.me"]','.projectActions a']){
+ const newTab=offline.waitForEvent('popup',{timeout:5000})
+ await offline.click(selector)
+ const popup=await newTab
+ await popup.waitForLoadState('domcontentloaded')
+ await popup.close()
+ }
+ assert.deepEqual(opened,[
+ 'https://mail.google.com/mail/?view=cm&fs=1&to=demo%2Bwork%40example.com',
+ 'https://mail.google.com/mail/?view=cm&fs=1&to=demo%2Bwork%40example.com',
+ 'https://www.linkedin.com/in/demo-user','https://wa.me/923001234567','https://demo.example.com/view'])
  await offline.close()
  await unlink(exported)
  const click=a=>page.click('[data-act="'+a+'"]')

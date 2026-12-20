@@ -1,3 +1,4 @@
+import {contactDetails,contactIssue,profileLink,webLink} from './contacts.js'
 import {monitor,review} from './orders.js'
 import {active,account,activate,checkout,paid,savedLicense,badge} from '/plans.js'
 import {language,direction,translate,publicUrl,counter} from '/extras.js'
@@ -10,7 +11,7 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const sample={title:"My Portfolio",name:'Maya Chen',role:'Frontend Developer',photo:'/maya.jpg',location:'San Francisco, CA',bio:'Computer science student building responsive websites and web apps with React and JavaScript.',available:true,email:'maya@example.com',github:'',linkedin:'',dribbble:'',theme:'Light',font:'Modern',layout:'Code',radius:14,degree:'BS Computer Science',school:'San Francisco State University',year:'2027',skills:['HTML','CSS','JavaScript','React','Tailwind CSS','Git'],projects:[{title:'StudyFlow',detail:'A study planner for tracking assignments and deadlines across courses.',tech:'React, Tailwind CSS',demo:'study'},{title:'Skycast',detail:'A weather dashboard with city search and five-day forecasts.',tech:'JavaScript, CSS',demo:'weather'}],experience:[]}
 let p,tab='Content',section='Profile',device='desktop',past=[],future=[],timer,notice,revision=0,pending=Promise.resolve(),dirty=false
 const frame=$('#frame'),dialog=$('dialog')
-const url=x=>/^https?:\/\//i.test(x)?esc(x):/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(x)?'https://'+esc(x):''
+const url=x=>esc(webLink(x))
 const image=x=>/^\/(maya|wave|orb|villa|bloom|ali|horizon|flux)\.jpg$|^data:image\/jpeg;base64,/.test(x)?esc(x):''
 const btn=(act,icon,text='',cls='',title=text||act)=>`<button type="button" class="${cls}" data-act="${act}" title="${esc(title)}">${I(icon)}${text}</button>`
 function toast(msg){$('#toast').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',3400)}
@@ -107,29 +108,40 @@ function chooseCV(){
 function markup(p){
  p={...p,projects:p.projects.filter(x=>x.title?.trim())}
  const skills=()=>Array.isArray(p.skills)?p.skills:[]
- const mail=p.email?'mailto:'+encodeURIComponent(p.email).replace('%40','@'):''
+ const {actions,footer,hasContact}=contactDetails(p,esc)
  const link=(href,label,body)=>href?`<a href="${href}" aria-label="${label}" target="_blank" rel="noopener">${body}</a>`:''
  const name=esc(p.name),edu=[p.degree,p.school,p.year].filter(Boolean).map(esc)
- const links=[['GitHub',p.github],['LinkedIn',p.linkedin],['Dribbble',p.dribbble],...(p.profiles||[]).map(x=>[esc(x.title),x.url])].map(([label,x])=>link(url(x),label,label+I('arrow',15))).join('')
  const booking=active()&&publicUrl(p.booking,true)
- const contact=booking||mail||links||p.phone||p.resume||p.cv
+ const contact=hasContact||p.location?.trim()
  const style=styles.find(s=>s.layout===p.layout)||styles[1]
  const open=`<article lang="${language(p)}" dir="${direction(p)}" class="${p.theme==='Dark'?'dark':p.theme==='Sand'?'sand':''} ${p.font==='Classic'?'classic':''} ${style.layout.toLowerCase()}Mode" style="--radius:${Number(p.radius)}px">`
  const nav=`<div class="sitebar"><strong>${image(p.photo)?`<img alt="" src="${image(p.photo)}">`:I('skills',24)}${name||'My portfolio'}</strong><nav> <a href="#about">${translate(p,'About')}</a>${skills().length?`<a href="#skills">${translate(p,'Skills')}</a>`:''}${p.projects.length?`<a href="#work">${translate(p,'Projects')}</a>`:''}${edu.length?`<a href="#education">${translate(p,'Education')}</a>`:''}${contact?`<a href="#contact">${translate(p,'Contact')} ${I('arrow',14)}</a>`:''}</nav></div>`
+ const preferences=[['Looking for',p.focus],['Work preference',p.workMode],['Available from',p.startDate]]
+ .filter(([,value])=>value?.trim()).map(([label,value])=>'<div><dt>'+translate(p,label)+'</dt><dd>'+esc(value.trim())+'</dd></div>').join('')
  const intro=` <div>
  ${p.available?`<small><em></em>${esc(!p.availability||p.availability==='Available for work'?translate(p,'Available for work'):p.availability)}</small>`:''}
  <h1><span>${translate(p,'Hi, I’m')} </span><b>${name||'Your name'}</b></h1><h2>${esc(p.role)}</h2>
  <p>${esc(p.bio)}</p>
  <div class="actions">${p.projects.length?`<a class="cta" href="#work">${translate(p,'View projects')} ${I('south',16)}</a>`:''}
- ${mail?`<a href="${mail}">${I('mail',16)}${translate(p,'Get in touch')}</a>`:''}${booking?link(esc(booking),translate(p,'Book a call'),I('calendar',16)+translate(p,'Book a call')):''}${cvLink(p)}</div></div>`
+ ${actions}${booking?link(esc(booking),translate(p,'Book a call'),I('calendar',16)+translate(p,'Book a call')):''}${cvLink(p)}</div>${preferences?`<dl class="careerPreferences">${preferences}</dl>`: ''}</div>`
  const tech=` ${skills().length?`<section id="skills"><h3>${translate(p,'Skills & expertise')}</h3><div class="stack">${skills().map(x=>`<span>${mark(x)}${esc(x)}</span>`).join('')}</div></section>`:''}`
- const work=` ${p.projects.length?`<section id="work"><h3>${translate(p,'Featured projects')}</h3><div class="grid">${p.projects.map(x=>`<div class="project">${image(x.image)?`<img alt="" src="${image(x.image)}">`:x.demo==='study'||x.demo==='weather'?`<div class="mock ${x.demo}">${esc(x.title)}</div>`:''}<h4>${link(url(x.url),'Open project',esc(x.title)+I('arrow'))||esc(x.title)}</h4>${x.contribution?'<p><strong>'+esc(x.contribution)+'</strong></p>':''}<p>${esc(x.detail)}</p>${x.outcome?`<p class="outcome"><strong>${translate(p,'Result')}</strong> ${esc(x.outcome)}</p>`:''}${x.tech?`<small>${esc(x.tech)}</small>`:''}${link(url(x.repository),'Source code','<span class="repoLink">Source code '+I('arrow',14)+'</span>')}</div>`).join('')}</div></section>`:''}`
+ const projectCard=x=>{
+ const picture=image(x.image)?'<img alt="" src="'+image(x.image)+'">':['study','weather'].includes(x.demo)?'<div class="mock '+x.demo+'">'+esc(x.title)+'</div>':''
+ const title=link(url(x.url),'Open project',esc(x.title)+I('arrow'))||esc(x.title)
+ const detail=(label,value)=>value?.trim()?'<p class="caseDetail"><strong>'+translate(p,label)+'</strong> '+esc(value.trim())+'</p>':''
+ const tools=x.tech?.split(',').map(item=>item.trim()).filter(Boolean).map(tool=>'<span>'+esc(tool)+'</span>').join('')
+ const button=(label,href)=>link(url(href),translate(p,label),translate(p,label)+I('arrow',14))
+ const buttons=button('Live demo',x.demoUrl)+button('Source code',x.repository)
+ return '<div class="project">'+picture+(x.date?.trim()?'<small>'+esc(x.date)+'</small>':'')+'<h4>'+title+'</h4>'+
+ (x.detail?.trim()?'<p>'+esc(x.detail)+'</p>':'')+detail('Challenge',x.challenge)+detail('My role',x.contribution)+detail('Result',x.outcome)+
+ (tools?'<div class="projectTools">'+tools+'</div>':'')+(buttons?'<div class="projectActions">'+buttons+'</div>':'')+'</div>'
+ }
+ const work=p.projects.length?'<section id="work"><h3>'+translate(p,'Featured projects')+'</h3><div class="grid">'+p.projects.map(projectCard).join('')+'</div></section>':''
  const education=` ${edu.length?`<section id="education"><h3>${translate(p,'Education')}</h3><h4>${edu[0]}</h4><p>${edu.slice(1).join(' · ')}</p></section>`:''}`
  const experience=sections(p,'experience')
  const {services='',highlights=''}=active()?account.tools.proSections(key=>sections(p,key)):{}
  const moreEducation=sections(p,'studies')
  const media=active()?account.tools.portfolioMedia(p,esc,image):''
- const footer=`<footer id="contact">${p.location?`<span>${I("pin",16)} ${esc(p.location)}</span>`:""}${mail?`<a href="${mail}">${esc(p.email)}</a>`:name}${p.phone?`<a href="tel:${p.phone.replace(/[^+0-9]/g,'')}">${esc(p.phone)}</a>`:''}${links}</footer>`
  const avatar=image(p.photo)?`<img class="profilePic" alt="" src="${image(p.photo)}">`:`<span class="monogram">${esc(p.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join(''))}</span>`
  const art=key=>`<img class="art" alt="" src="${image(p.cover)||image(p.projects.find(x=>image(x.image))?.image)||'/'+key+'.jpg'}">`
  const photos=[image(p.cover),...p.projects.map(x=>image(x.image))].filter(Boolean)
@@ -170,24 +182,39 @@ function site(){
 }
 function checklist(){
  const email=p.email?.trim()
- const socials=['github','linkedin','dribbble']
- const contacts=socials.some(key=>url(p[key]))
- const invalid=socials.find(key=>p[key]?.trim()&&!validLink(p[key]))
+ const issue=contactIssue(p)
+ const contacts=['github','linkedin','dribbble','personalSite','whatsapp'].some(key=>p[key]?.trim())||p.profiles?.some(item=>item.url?.trim())
  const incomplete=p.projects.findIndex(x=>!x.title?.trim()||!x.detail?.trim())
- const broken=p.projects.findIndex(x=>['url','repository'].some(k=>x[k]?.trim()&&!validLink(x[k])))
- function validLink(value){
- try{return !!url(value)&&!!new URL(/^https?:/i.test(value)?value:'https://'+value).hostname}catch{return false}
- }
+ const broken=p.projects.findIndex(x=>['url','repository','demoUrl'].some(k=>x[k]?.trim()&&!url(x[k])))
  return [
  ['Profile','Name and title',p.name.trim()&&p.role.trim()],
  ['Profile','About me',p.bio?.trim()],
  ['Skills','Key skills',skills().length],
  ['Projects',broken>=0?'Check project '+(broken+1)+' links':incomplete>=0?'Complete project '+(incomplete+1):'Project with a description',p.projects.length&&incomplete<0&&broken<0],
  ['Career','Education or experience',p.school?.trim()||p.degree?.trim()||p.experience.some(item=>item.title?.trim())],
- ['Links',invalid?'Check your '+invalid+' link':email?'Valid email address':'Contact information',!invalid&&(email?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email):contacts||p.phone?.trim())]
+ ['Links',issue?.[1]||(email?'Valid email address':'Contact information'),!issue&&(email||contacts||p.phone?.trim())]
  ]
 }
+function showContactIssue(){
+ const problem=contactIssue(p)
+ const old=$('#contactWarning')
+ if(old&&old.dataset.key===problem?.[0]&&old.textContent===problem[1])return
+ old?.remove()
+ $('#fields [aria-describedby="contactWarning"]')?.removeAttribute('aria-describedby')
+ $('#fields [aria-invalid="true"]')?.removeAttribute('aria-invalid')
+ if(!problem)return
+ const input=$('#fields [data-field="'+problem[0]+'"]')
+ if(!input)return
+ const message=document.createElement('small')
+ message.id='contactWarning'
+ message.dataset.key=problem[0]
+ message.textContent=problem[1]
+ input.setAttribute('aria-invalid','true')
+ input.setAttribute('aria-describedby',message.id)
+ input.after(message)
+}
 function updateCheck(){
+ if(tab==='Content'&&section==='Links')showContactIssue()
  const control=$('.portfolioCheck')
  if(!control)return
  const items=checklist(),done=items.filter(item=>item[2]).length
@@ -242,6 +269,7 @@ function look(i,demo=false){
  dialog.querySelector('.lookpage').onclick=e=>{
  const link=e.target.closest('a')
  if(!link)return
+ if(hasDraft&&!demo&&!locked&&!link.getAttribute('href').startsWith('#'))return
  e.preventDefault()
  const href=link.getAttribute('href')
  if(href.startsWith('#'))dialog.querySelector(href)?.scrollIntoView({block:'start'})
@@ -310,8 +338,9 @@ function begin(i){
  }
  i ??= visibleStyles().find(j=>active()||!paid(styles[j].layout)) ?? 0
  const chosen=styles[i]
- modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i,trialName())}</div><label>Template<select name="design">${setupOptions(i)}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text',trialName(),'placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
+ modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i,trialName())}</div><label>Template<select name="design">${setupOptions(i)}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text',trialName(),'placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email" autocomplete="email"></label><label>LinkedIn (optional)<input name="linkedin" placeholder="Profile URL or username" autocapitalize="none" spellcheck="false"></label>','Continue to skills',data=>{
  if(!availableTemplates().some(([index])=>String(index)===data.design))throw Error('Choose a free template to continue or upgrade from Pricing.')
+ if(data.linkedin?.trim()&&!profileLink('linkedin',data.linkedin))throw Error('Enter a LinkedIn profile link or username.')
  createProfile(data)
  applyStyle(+data.design)
  editor();update(true,true);dialog.close()
@@ -339,9 +368,9 @@ function writeBio(){
  const project=p.projects.find(x=>x.title?.trim())
  return (intro+focus+(list.length?'My skills include '+tools+'. ':'')+(project?'My work includes '+project.title.trim()+'.':'')).trim()
 }
-function createProfile({name,role,email,degree,school}){
+function createProfile({name,role,email,degree,school,linkedin}){
  if(!name.trim()||!role.trim())throw Error('Add your name and professional title.')
- p={...sample,layout:p?.layout||sample.layout,font:p?.font||sample.font,theme:p?.theme||sample.theme,radius:p?.radius??sample.radius,name:name.trim(),role:role.trim(),email:(email||'').trim(),degree:(degree||'').trim(),school:(school||'').trim(),year:'',title:name.trim()+' — '+role.trim(),photo:'',location:'',skills:[],projects:[],experience:[],autoBio:true}
+ p={...sample,layout:p?.layout||sample.layout,font:p?.font||sample.font,theme:p?.theme||sample.theme,radius:p?.radius??sample.radius,name:name.trim(),role:role.trim(),email:(email||'').trim(),linkedin:(linkedin||'').trim(),degree:(degree||'').trim(),school:(school||'').trim(),year:'',title:name.trim()+' — '+role.trim(),photo:'',location:'',skills:[],projects:[],experience:[],autoBio:true}
  p.bio=writeBio()
  tab='Content';section='Skills';frame.scrollTop=0;$('#fields').scrollTop=0
 }
@@ -415,7 +444,7 @@ function readBackup(text){
  dest[key]=src[key]
  }
  }
- copy(q,result,'title name role bio availability email github linkedin dribbble degree school year location phone resume booking language counter website')
+ copy(q,result,'title name role bio availability focus workMode startDate personalSite whatsapp contactNote email github linkedin dribbble degree school year location phone resume booking language counter website')
  check(Array.isArray(q.skills)&&q.skills.every(isText))
  result.skills=q.skills
  if(q.cv){check(validPDF(q.cv));result.cv=q.cv}
@@ -431,7 +460,7 @@ function readBackup(text){
  result[key]=entries.map(row=>{
  check(row&&typeof row==='object'&&!Array.isArray(row))
  const item={}
- copy(row,item,'title date detail tech outcome url repository contribution')
+ copy(row,item,'title date detail tech outcome url repository contribution challenge demoUrl')
  copyImage(row,item,'image')
  if(row.draft===true)item.draft=true
  if(['study','weather'].includes(row.demo))item.demo=row.demo
@@ -481,20 +510,30 @@ function fields(s){
  if(!active()&&proSteps[s])return proOnly(proSteps[s])
  if(s==='Media')return mediaFields()
  if(s==='Profile')return photo('photo')+field('name','Full name','Your name')+field('role','Professional title','Choose or type a role').replace('<input','<input list="roles"')+roleList()+
- `<div class="bio">${field('bio','About me','Write a few lines or generate a bio.',true)}${btn('bio','spark','Generate bio')}</div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+(['Form','Petal','Lens','Poster','Flux','Horizon','Pocket','Vista'].includes(p.layout)?'<h4>Cover photo</h4>'+photo('cover'):'')
+ `<div class="bio">${field('bio','About me','Write a few lines or generate a bio.',true)}${btn('bio','spark','Generate bio')}</div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+
+ '<h4>Career preferences</h4><p>Optional details for recruiters. Leave blank to hide.</p>'+
+ field('focus','Looking for','Frontend internship')+field('workMode','Work preference','Remote or hybrid')+field('startDate','Available from','Immediately or a date')+(['Form','Petal','Lens','Poster','Flux','Horizon','Pocket','Vista'].includes(p.layout)?'<h4>Cover photo</h4>'+photo('cover'):'')
  if(s==='Skills'){
  const role=p.role.toLowerCase().replace(/front[- ]end/g,'frontend').replace(/back[- ]end/g,'backend')
  const match=Object.keys(tracks).find(key=>role.includes(key.toLowerCase()))
  const options=[...new Set([...(tracks[match]||[]),...Object.values(tracks).flat()])]
  return `<p>Choose a skill or type your own and press Enter.</p><div class="chips">${skills().map(x=>skillButton(x,true)).join('')}</div><div class="custom"><input aria-label="Custom skill" placeholder="Find or add a skill" id="custom" maxlength="80">${btn('custom','plus','','outline','Add skill')}</div><span id="suggestions">Suggested skills</span><div class="chips skillChoices">${options.filter(x=>!skills().some(y=>y.toLowerCase()===x.toLowerCase())).map(x=>skillButton(x,false)).join('')}</div>`
  }
- if(s==='Links')return '<p>Include only contact details and CV information you want to make public.</p>'+(active()?field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button. Your provider manages time slots and confirmations.</p>':proOnly('Calendar booking and PDF résumé'))+field('email','Email','you@example.com')+field('phone','Phone','Include country code')+field('linkedin','LinkedIn','https://')+field('github','GitHub','https://')+(p.dribbble?field('dribbble','Dribbble','https://'):'')+listFields('profiles')+'<h4>Résumé / CV</h4>'+btn('print','content',active()?'Print / Save PDF':'Print / Save PDF · Pro','outline')+'<p>Select Save as PDF in the print dialog to create a CV from your details.</p>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))
+ if(s==='Links')return '<p>All fields are optional. Add only details you want visitors to see.</p>'+
+ field('email','Email','you@example.com').replace('<input','<input type="email"')+
+ '<p>Your address opens Gmail. Visitors can also use their email app.</p>'+
+ field('linkedin','LinkedIn','Profile URL or username')+field('github','GitHub','Profile URL or username')+
+ field('personalSite','Personal website','https://yourname.com')+field('phone','Phone','Include country code')+
+ field('whatsapp','WhatsApp','+92 300 1234567')+field('contactNote','Contact message','Tell me about your project or internship opportunity.',true)+
+ field('dribbble','Dribbble','https://dribbble.com/yourname')+listFields('profiles')+
+ '<h4>Résumé / CV</h4>'+(validPDF(p.cv)?'<p>PDF CV attached and saved in this browser.</p>'+btn('remove:cv','trash','Remove attached PDF','outline'):field('resume','CV link','https://')+btn('pdf','upload','Upload PDF (4 MB max)','outline'))+
+ (active()?btn('print','content','Print / Save PDF','outline')+field('booking','Booking page URL','https://calendly.com/yourname')+'<p>Connect your scheduling service to show a Book a call button.</p>':proOnly('Calendar booking and PDF résumé'))
  if(s==='Career')return listFields('experience')+'<h4>Education</h4>'+field('degree','Degree or course','Your qualification')+field('school','School or institution','Your institution')+field('year','Year or dates','2024 – 2026')+listFields('studies')
  if(s==='Services'||s==='Highlights')return account.tools.sectionFields(s,listFields)
  const k=s.toLowerCase(),project=k==='projects'
  return (project?'<p>Show your best work. Explain your contribution and the outcome.</p>':'')+p[k].map((x,i)=>{
  const base=k+'.'+i+'.'
- return `<div class="entry">${project?photo(base+'image'):''}${field(base+'title',project?'Project name':'Position & company') }${field(base+'detail','Description',project?'What was your role?':'',true)}${project?field(base+'contribution','Your role','What did you personally deliver?')+field(base+'repository','Source code URL','https://github.com/')+field(base+'outcome','Result or impact','What changed?')+field(base+'tech','Skills or tools used','')+field(base+'url','Project or case study link','https://'):''}${entryActions(k,i)}</div>`
+ return `<div class="entry">${project?photo(base+'image'):''}${field(base+'title',project?'Project name':'Position & company') }${field(base+'detail','Description',project?'What was your role?':'',true)}${project?field(base+'date','Timeline','Jan – Mar 2026')+field(base+'challenge','Problem solved','What did people need?',true)+field(base+'contribution','Your role','What did you personally deliver?')+field(base+'repository','Source code URL','https://github.com/')+field(base+'demoUrl','Live demo URL','https://')+field(base+'outcome','Result or impact','What changed?')+field(base+'tech','Skills or tools used','')+field(base+'url','Project or case study link','https://'):''}${entryActions(k,i)}</div>`
  }).join('')+btn('add:'+k,'plus',project?'Add project':'Add experience','outline')
 }
 function panel(){
@@ -544,6 +583,14 @@ async function exportSite(){
  if(active())await activate(savedLicense(),refreshPlan)
  const tools=active()?account.tools:null
  if(!tools&&paid(p.layout))return upgrade()
+ const issue=contactIssue(p)
+ if(issue){
+ if(document.body.classList.contains('preview'))await act('preview')
+ await act('open:Links')
+ $('#fields [data-field="'+issue[0]+'"]')?.focus()
+ toast(issue[1])
+ return
+ }
  if(tools){
  if(p.website?.trim()&&!publicUrl(p.website))throw Error('Check the public HTTPS URL in Settings.')
  if(p.counter&&!counter(p.counter))throw Error('Enter only your GoatCounter site code in Settings.')
@@ -615,7 +662,7 @@ async function act(action){
  break}
  case 'freeDesign':dialog.close();window.history.pushState({},'', '/#templates');landing();$('a[href="#templates"]').click();$('[data-tier=free]').click();$('#templates').scrollIntoView();break
  case 'activate':case 'upgrade':upgrade(a);break
- case 'print':if(!active())return upgrade();await activate(savedLicense(),refreshPlan);account.tools.printCV(p,esc,collections);break
+ case 'print':if(!active())return upgrade();await activate(savedLicense(),refreshPlan);account.tools.printCV({...p,linkedin:profileLink('linkedin',p.linkedin),github:profileLink('github',p.github)},esc,collections);break
  case 'checklist':
  modal('Portfolio checklist','<p>Review your details before sharing. Choose any item to edit it. All suggestions are optional.</p><div class="checkRows">'+checklist().map(([part,label,done])=>btn('jump:'+part,done?'check':'plus',label+I('next',15),done?'complete':'',label)).join('')+'</div>'+btn('download','download','Download website','primary'))
  break

@@ -444,7 +444,7 @@ article section,footer{padding-block:21px}
 .signalMode .hero>div{max-width:54%}
 .signalMode h1{font-size:7cqw;font-weight:550}
 .signalMode .hero h2{font-family:monospace;font-size:1.25em;text-transform:uppercase;letter-spacing:.08em}
-.frequency{position:absolute;right:-15%;width:90%;height:auto;top:65%;transform:translateY(-50%) rotate(-38deg);color:#00836c;mask-image:linear-gradient(90deg,transparent 24%,black 46%)}
+.frequency{pointer-events:none;position:absolute;right:-15%;width:90%;height:auto;top:65%;transform:translateY(-50%) rotate(-38deg);color:#00836c;mask-image:linear-gradient(90deg,transparent 24%,black 46%)}
 .signalMode .project{border-top:3px solid #1aab92;padding-top:1em}
 /* Column */
 .columnMode .dossier{display:grid;grid-template-columns:32% minmax(0,1fr);gap:5cqw;padding:3cqw 0}
@@ -540,3 +540,38 @@ article[lang=de] .sitebar nav{gap:1em;flex-wrap:wrap}
 .vectorBars{display:flex;gap:.6cqw;align-items:end;height:13cqw}
 .vectorBars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(#ffcf96,#ef77af 45%,#8856e3)}
 @container(max-width:650px){.ledgerCard,.facets{width:100%}.facets img{height:28cqw}.blueprintBadge{width:50cqw}.ledgerCard>:first-child{width:20cqw;height:20cqw}}
+
+/* Shared portfolio details, included in the standalone HTML. */
+#contact.contactPanel{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:1.05em}
+.contactPanel :first-child{margin-right:0}
+.contactIntro,.contactMethods,.contactProfiles,.projectActions,.projectTools{display:flex;flex-wrap:wrap;align-items:center;gap:.65em}
+.contactIntro{justify-content:space-between;gap:1em}
+.contactIntro h3{margin:0}
+.contactIntro span{font-size:.95em;opacity:.85}
+.contactPanel p{max-width:62ch;color:inherit;opacity:.88}
+.contactPanel a,.cv .contactPanel a,.projectActions a{display:inline-flex;gap:.5em;line-height:1.4;font-weight:600;min-width:0;max-width:100%;padding:.7em 1em;border:1px solid color-mix(in srgb,currentColor 26%,transparent);border-radius:clamp(5px,var(--radius),16px)}
+.contactPanel bdi{min-width:0;overflow-wrap:anywhere}
+.contactMethods a:first-child,.projectActions a:first-child{background:var(--ink);color:var(--paper);border-color:transparent}
+.contactProfiles{gap:.4em 1.4em}
+.contactProfiles a,.cv .contactProfiles a{border:none;padding:.5em 0}
+.contactPanel a:hover,.projectActions a:hover{text-underline-offset:4px}
+.cvRail .contactPanel{--ink:#fff;--paper:#183b59;font-size:max(13px,.85em)}
+.cvRail .contactPanel h3{font-size:1.4em}
+.cvRail .contactMethods a{padding:.65em .7em}
+.cvRail .contactMethods a svg:last-child{display:none}
+.careerPreferences{display:flex;flex-wrap:wrap;gap:1.15em 2em;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);margin:1.6em 0 0;padding-top:1.35em;grid-column:1/-1}
+.careerPreferences>div{min-width:0}
+.careerPreferences dt{font-size:max(11px,.69em);text-transform:uppercase;letter-spacing:.08em;font-weight:600;opacity:.82}
+.careerPreferences dd{font-size:.94em;line-height:1.4;font-weight:600;margin:.35em 0 0}
+:is(.pressMode,.mentorMode,.horizonMode,.folioMode) .careerPreferences,.portraitMode .hero>div:only-child .careerPreferences{justify-content:center}
+.project .caseDetail{margin-top:.85em}
+.caseDetail strong{display:block;font-size:.85em;color:var(--ink);margin-bottom:.15em}
+.projectTools,.projectActions{margin-top:1.2em;font-size:max(13px,.84em)}
+.projectTools span{max-width:100%;background:var(--soft);border:1px solid var(--border);border-radius:6px;font-weight:500;padding:.35em .65em}
+#fields #contactWarning{display:block;color:#ad2746;font-size:13px;font-weight:500;line-height:1.45}
+#fields input[aria-invalid=true]{border-color:#bd3454}
+@container (max-width:520px){
+ .contactPanel .contactMethods a,.projectActions a{padding:.8em .9em;font-size:14px}
+ .contactPanel .contactProfiles a{min-height:42px;font-size:14px}
+ .careerPreferences{gap:1em 1.4em}
+}
