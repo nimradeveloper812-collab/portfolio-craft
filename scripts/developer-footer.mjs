@@ -9,18 +9,9 @@ const compose = 'https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=' + encod
 const link = 'target="_blank" rel="noopener noreferrer"'
 const footer = `<footer id="developer" class="developerCredit" aria-label="Website developer" data-nosnippet>
  <div class="developerRow">
-  <div class="developerInfo">
-   <div class="developerMark">${icon('skills', 24)}</div>
-   <div>
-    <strong>Developed by <a href="${developer}" ${link}>nimradev.site</a></strong>
-    <p>Need a custom website for your business?</p>
-   </div>
-  </div>
-  <div class="developerLinks">
-   <a href="${developer}" ${link}>${icon('globe', 17)}nimradev.site</a>
-   <a href="${compose}" aria-label="Write to ${email} in Gmail" title="Compose in Gmail" ${link}>${icon('mail', 17)}<bdi>${email}</bdi></a>
-  </div>
-  <a class="developerContact" href="${developer}contact.html" ${link}>Contact Us ${icon('arrow', 16)}</a>
+  <div class="developerInfo">${icon('skills', 19)}<div>Developed by <a href="${developer}" ${link}>nimradev.site</a></div></div>
+  <a class="developerEmail" href="${compose}" aria-label="Write to ${email} in Gmail" title="Email ${email}" ${link}>${icon('mail', 17)}<bdi>${email}</bdi></a>
+  <a class="developerContact" href="${developer}contact.html" ${link}>Contact Us ${icon('arrow', 14)}</a>
  </div>
 </footer>`
 

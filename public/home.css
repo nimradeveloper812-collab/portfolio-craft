@@ -88,12 +88,12 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #876
 .guide h3{font-size:21px;margin:22px 0 10px}
 .info p{font-size:16px}
 #home .info .primary{margin:35px auto;height:47px;padding:0 24px}
-#faq{padding:64px 0 106px;max-width:810px}
+#faq{padding:64px 0 56px;max-width:810px}
 details{border-bottom:1px solid #dee4ef;text-align:left}
 summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:22px 0;font-size:18px;font-weight:600;gap:20px}
 details[open] svg{transform:rotate(45deg)}
 details p{margin-bottom:23px}
-.end{border-top:1px solid #dee4ef;gap:28px;padding:40px 0;font-size:14px}
+.end{border-top:1px solid #dee4ef;gap:28px;padding:20px 0;font-size:14px}
 .end .brand{margin-right:auto}
 dialog.look{width:min(1140px,94vw);max-width:none;padding:0;max-height:92dvh}
 .lookbar{padding:14px 18px;gap:15px;justify-content:space-between;border-bottom:1px solid var(--line)}

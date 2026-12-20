@@ -1,98 +1,68 @@
-/* Devfolio developer credit, separate from the footers in the templates. */
+/* Keep the developer credit separate from the portfolio templates. */
 footer.developerCredit {
   display: block;
   container-type: inline-size;
-  margin: 22px 0 36px;
+  margin: 16px 0 22px;
   padding: 0;
   border: 0;
   background: none;
-  font: 14px/1.45 DM, system-ui, sans-serif;
-  color: #231e43;
+  font: 14px/1.3 DM, system-ui, sans-serif;
+  color: #514c68;
   text-align: left;
 }
-#home + .developerCredit { width: min(1280px, 91%); margin: 0 auto 36px; }
+#home + .developerCredit { width: min(1280px, 91%); margin: 0 auto 20px; }
 body:not(.landing) #home + .developerCredit { display: none; }
 footer.developerCredit * { box-sizing: border-box; margin: 0; }
-.developerCredit .developerRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 24px;
-  border-radius: 20px;
-  border: 1px solid #e0dafb;
-  background: linear-gradient(105deg, #f1edff, #faf9ff 63%, #f5f3ff);
-}
-.developerCredit .developerInfo, .developerCredit .developerLinks {
+.developerCredit .developerRow, .developerCredit .developerInfo, .developerCredit a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  gap: 7px;
 }
-.developerCredit .developerMark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  color: #5a38dc;
-  background: #e5dfff;
+.developerCredit .developerRow {
+  padding: 6px 10px 6px 18px;
+  gap: 14px;
+  background: #f6f4ff;
+  border: 1px solid #e5e0fb;
   border-radius: 14px;
 }
-.developerCredit strong { font-size: 17px; font-weight: 700; letter-spacing: -.45px; }
-.developerCredit .developerInfo p { margin: 3px 0 0; font: inherit; color: #605c76; }
-.developerCredit a { color: #5332c5; text-decoration: none; font-weight: 650; }
-.developerCredit strong a { display: inline; font-weight: inherit; }
-.developerCredit strong a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.developerCredit a:focus-visible { outline: 3px solid #7349f4; outline-offset: 3px; }
-.developerCredit .developerLinks a, .developerCredit a.developerContact {
-  display: inline-flex;
-  gap: 8px;
+.developerCredit .developerInfo { margin-right: auto; }
+.developerCredit svg { flex: none; color: #603deb; }
+.developerCredit a { color: #5030c6; font-weight: 650; text-decoration: none; }
+.developerCredit .developerInfo a { display: inline; }
+.developerCredit a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.developerCredit a:focus-visible { outline: 2px solid #603deb; outline-offset: 3px; }
+.developerCredit a.developerEmail {
   justify-content: center;
-  align-items: center;
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px 15px;
-  border: 1px solid #ded9ef;
-  border-radius: 11px;
-  background: white;
-  color: #372e59;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color .15s, border-color .15s;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #403957;
 }
-.developerCredit svg { flex: none; }
-.developerCredit bdi { overflow-wrap: anywhere; text-align: center; }
-.developerCredit .developerLinks svg { color: #603dde; }
-.developerCredit .developerLinks a:hover { color: #492aad; background: #f9f7ff; border-color: #b7a7fd; }
 .developerCredit a.developerContact {
-  color: white;
+  padding: 0 13px;
+  min-height: 36px;
+  border-radius: 9px;
   background: #603deb;
-  border-color: transparent;
-  box-shadow: 0 2px 5px #4923bc24;
-  padding-inline: 18px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
 }
-.developerCredit a.developerContact:hover { background: #4928c6; }
+.developerCredit .developerContact svg { color: inherit; }
+.developerCredit a.developerContact:hover { background: #4928c6; text-decoration: none; }
 @media (max-width: 1190px) { #home + .developerCredit { width: 94%; } }
 @media (max-width: 650px) { #home + .developerCredit { width: 92%; } }
-@container (max-width: 1020px) {
-  .developerCredit .developerRow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 18px; }
-  .developerCredit .developerLinks { grid-area: 2 / 1 / 3 / -1; }
-  .developerCredit .developerLinks a { flex: auto; }
+@container (max-width: 690px) {
+  .developerCredit .developerRow { gap: 6px; padding: 6px 8px 6px 12px; }
+  .developerCredit .developerEmail bdi { display: none; }
+  .developerCredit a.developerEmail { width: 40px; min-height: 40px; border-radius: 9px; }
+  .developerCredit a.developerEmail:hover { background: #e8e2ff; }
+  .developerCredit a.developerContact { min-height: 40px; padding-inline: 10px; gap: 4px; }
 }
-@container (max-width: 560px) {
-  .developerCredit .developerRow { grid-template-columns: 1fr; padding: 20px 16px; gap: 10px; }
-  .developerCredit .developerInfo { padding: 0 0 6px; }
-  .developerCredit .developerLinks { flex-direction: column; align-items: stretch; gap: 10px; }
-  .developerCredit .developerLinks a { padding-inline: 8px; font-size: 13px; }
-  .developerCredit .developerMark { width: 38px; height: 38px; border-radius: 11px; }
-  .developerCredit strong { font-size: 16px; }
-  .developerCredit .developerInfo p { font-size: 13px; }
+@container (max-width: 430px) {
+  .developerCredit .developerInfo { font-size: 12px; }
+  .developerCredit .developerInfo a { display: block; font-size: 14px; }
 }
-@container (max-width: 330px) {
-  .developerCredit .developerRow { padding-inline: 10px; }
-  .developerCredit .developerMark { display: none; }
-  .developerCredit .developerLinks a { font-size: 12px; padding-inline: 5px; gap: 5px; }
+@container (max-width: 340px) {
+  .developerCredit .developerInfo svg { display: none; }
 }
 @media print { footer.developerCredit { display: none; } }
