@@ -1,6 +1,7 @@
 import {reviewedOrder,recoverSubmission,today,bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
 import {amount} from './price.js'
 import {icon as I} from '/icons.js'
+const senderHint='The name on which your bank account is registered'
 const free=new Set(['Portrait','Code','Bento','Resume','Executive'])
 export const paid=layout=>!free.has(layout)
 export const badge='<span class="tier">'+I('spark',13)+' Pro</span>'
@@ -188,7 +189,11 @@ export function checkout(dialog,why,refresh){
  <h2 tabindex="-1">Confirm your transfer</h2>
  <p>Enter the name on the bank account or wallet that sent PKR 553. If someone paid for you, use their account name.</p>
  <form id="receiptForm">
- <label>Sending account name<input required minlength="2" maxlength="100" name="sender" placeholder="Full name as shown in the banking app" autocomplete="name" dir="auto"></label>
+ <label class="senderName">Sender's registered account name
+ <span class="senderField">
+ <input required minlength="2" maxlength="100" name="sender" placeholder="${senderHint}" autocomplete="name" dir="auto">
+ <span aria-hidden="true">${senderHint}</span>
+ </span></label>
  <label>Date sent (Pakistan time)<input required type="date" name="sentOn" max="${today()}" value="${today()}"></label>
  <label>Sent from (optional)<select name="method"><option value="Not specified">Select a bank or wallet</option>${['JazzCash','Easypaisa','Raast','SadaPay','NayaPay','Other bank'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
  <small role="alert"></small>

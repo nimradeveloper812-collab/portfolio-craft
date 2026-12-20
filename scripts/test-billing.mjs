@@ -21,6 +21,7 @@ let browser
 try{
  browser=await chromium.launch({channel:'chrome'})
  const root='http://127.0.0.1:3267/'
+ await checkAlertSettings(browser,root,admin)
  const buyerContext=await browser.newContext({viewport:{width:375,height:780}})
  const buyer=await buyerContext.newPage()
  const owner=await browser.newPage()
@@ -44,7 +45,12 @@ try{
  })
  async function submit(){
  await buyer.click('[data-step="1"]')
- await buyer.fill('[name=sender]','Test Buyer')
+ const sender=buyer.getByLabel("Sender's registered account name")
+ assert.equal(await sender.getAttribute('placeholder'),'The name on which your bank account is registered')
+ assert.ok(await buyer.locator('.senderField span').isVisible())
+ await buyer.screenshot({path:'sender-empty.png'})
+ await sender.fill('Test Buyer')
+ assert.ok(await buyer.locator('.senderField span').isHidden())
  assert.equal(await buyer.locator('[name=reference]').count(),0)
  await buyer.fill('[name=sentOn]',day)
  await buyer.screenshot({path:'sender.png'})
@@ -54,7 +60,7 @@ try{
  assert.equal(await buyer.inputValue('[name=sentOn]'),day)
  assert.equal(await buyer.inputValue('[name=method]'),'Not specified')
  await buyer.click('#receiptForm .primary')
- await buyer.waitForSelector('#checkStatus')
+ await buyer.waitForSelector('#checkStatus',{timeout:17000})
  }
  await submit()
  assert.ok(lost)
@@ -87,14 +93,6 @@ try{
  await buyer.reload()
  await buyer.click('.top .upgrade')
  await buyer.waitForSelector('#checkStatus')
- await owner.addInitScript(()=>{
- class DemoNotification{
- static permission='default'
- static async requestPermission(){this.permission='granted';return this.permission}
- constructor(title){window.testNotification=title}
- }
- window.Notification=DemoNotification
- })
  await owner.goto(root+'#review='+id)
  await owner.fill('input[type=password]',admin)
  await owner.click('dialog form button')
@@ -115,14 +113,10 @@ try{
  await owner.waitForSelector('.pushResult.offline')
  await owner.click('.pushResult button')
  await owner.waitForSelector('.actionResult')
- assert.match(await owner.textContent('.actionResult'),/mobile alert/)
+ assert.match(await owner.textContent('.actionResult'),/device alert/)
  assert.equal(await checkPro(buyer),403)
  await owner.click('.alertToggle')
- await owner.waitForSelector('.mobileAlerts button.primary:visible')
- assert.equal(await owner.textContent('.mobileAlerts button.primary'),'Enable mobile alerts')
- await owner.getByText('Enable desktop alerts',{exact:true}).click()
- await owner.getByText('Test alert',{exact:true}).click()
- assert.match(await owner.evaluate(()=>window.testNotification),/Test alert/)
+ await owner.waitForSelector('.connectPush:has-text("Enable desktop alerts")')
  await owner.click('.alertToggle')
  await owner.selectOption('.reviewFilters select','approved')
  await owner.waitForSelector('.emptyTransfers')
@@ -353,4 +347,69 @@ try{
 }finally{
  store.kill()
  await browser?.close()
+}
+
+// Use actual admin login and the payment service worker. No subscription leaves this test.
+async function checkAlertSettings(browser,root,admin){
+ const devices=new Map()
+ const desktop=await browser.newPage()
+ const mobile=await browser.newPage({userAgent:'Android Mobile Chrome',viewport:{width:360,height:790},isMobile:true})
+ async function connect(page,type){
+ page.setDefaultTimeout(10000)
+ await page.addInitScript(device=>{
+ let sub
+ window.Notification=class{
+ static permission='default'
+ static async requestPermission(){return this.permission='granted'}
+ }
+ PushManager.prototype.getSubscription=async()=>sub
+ PushManager.prototype.subscribe=async function(options){
+ if(!options.userVisibleOnly||!options.applicationServerKey)throw Error('Missing push options')
+ const endpoint='https://example.invalid/'+device
+ sub={endpoint,toJSON:()=>({endpoint}),unsubscribe:async()=>{sub=null}}
+ return sub
+ }
+ },type)
+ await page.route('**/api/orders',async route=>{
+ const request=route.request()
+ const body=request.postDataJSON()
+ if(!body.action.startsWith('push-'))return route.continue()
+ assert.equal(request.headers().authorization,'Bearer '+admin)
+ if(body.action==='push-enable'){
+ assert.equal(body.type,type)
+ devices.set(type,body.subscription.endpoint)
+ }
+ if(body.action==='push-off')devices.delete(body.deviceId)
+ const endpoint=body.subscription?.endpoint||body.endpoint
+ const list=[...devices].map(([id,value])=>({id,type:id,here:value===endpoint}))
+ const results=list.map(({id,type})=>({id,type,state:'sent'}))
+ return route.fulfill({json:{publicKey:'test',devices:list,here:list.some(d=>d.here),results}})
+ })
+ await page.goto(root+'#review=alerts')
+ await page.waitForSelector('.ownerLogin:has-text("set up payment notifications")')
+ assert.equal(await page.locator('.pushDevices').count(),0)
+ await page.fill('.ownerLogin input',admin)
+ await page.click('.ownerLogin button')
+ await page.getByRole('button',{name:'Enable '+type+' alerts'}).click()
+ await page.waitForSelector('.pushDevice:first-child .deviceState:text("Connected")')
+ assert.equal(await page.locator('.connectPush').isVisible(),false)
+ await page.waitForSelector('.pushMessage:text("Test sent")')
+ }
+ try{
+ await connect(desktop,'desktop')
+ await connect(mobile,'mobile')
+ for(const page of [desktop,mobile]){
+ await page.click('.testPush')
+ await page.waitForSelector('.pushMessage:text("2 of 2")')
+ assert.equal(await page.locator('.deviceState.ready').count(),2)
+ assert.ok(await page.locator('#alertOptions').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ await page.screenshot({path:page===mobile?'alerts-mobile.png':'alerts.png'})
+ }
+ mobile.once('dialog',d=>d.accept())
+ await mobile.locator('.disconnectPush').first().click()
+ await mobile.waitForSelector('.pushMessage:text("Device disconnected")')
+ assert.deepEqual([...devices.keys()],['desktop'])
+ await mobile.waitForSelector('.connectPush:visible')
+ console.log('Passed desktop and Android alert setup, two-device test and disconnect')
+ }finally{await desktop.close();await mobile.close()}
 }

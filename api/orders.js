@@ -28,7 +28,7 @@ export default async function orders(req,res){
  return reply(503,{error:'setup_required',storage:'connected'})
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
- const push=['push-info','push-enable','push-off'].includes(action)
+ const push=['push-info','push-enable','push-off','push-test'].includes(action)
  const admin=push||['list','approve','reject','revoke','reapprove','retry','push-retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
@@ -64,7 +64,7 @@ export default async function orders(req,res){
  where other.id<>o.id and other.status<>'rejected' and lower(trim(other.sender))=lower(trim(o.sender))
  and other.amount=o.amount and dates.sent_on is bs.sent_on
  ) end as similar,
- case when push_state='sending' and push_time<${now-60000} then 'unknown' else push_state end as push_state,push_time,
+ case when push_state='sending' and push_time<${now-60000} then 'unknown' else push_state end as push_state,push_time,pr.results as push_results,
  case when status!='approved' then null
  when exists(select 1 from billing_orders newer where newer.customer=o.customer and newer.expiry>o.expiry and newer.status='approved') then 'renewed'
  when expiry<=${now} then 'expired'
@@ -72,6 +72,7 @@ export default async function orders(req,res){
  else 'active' end as plan
  from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_revocations rv on rv.order_id=o.id
  left join billing_reapprovals ra on ra.order_id=o.id and ra.revoked_at=rv.revoked_at left join billing_push_log pl on pl.request_id=o.id
+ left join billing_push_results pr on pr.request_id=o.id
  order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0),coalesce(rv.revoked_at,0),coalesce(ra.restored_at,0)) desc, id desc limit ${limit}`
  const env=process.env
  return reply(200,{orders,alerts:{

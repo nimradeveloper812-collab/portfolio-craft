@@ -91,7 +91,8 @@ export function monitor(refresh,open){
  window.addEventListener('focus',check)
 }
 export function review(dialog){
- const id=location.hash.slice(8).toUpperCase()
+ const setupAlerts=location.hash==='#review=alerts'
+ const id=setupAlerts?'':location.hash.slice(8).toUpperCase()
  let firstLoad=true,queued=null,polling=false
  let password='',timer,seen=new Set(),busy=false,filter='all',orders=[],alerts={}
  const original=document.title
@@ -100,7 +101,7 @@ export function review(dialog){
  dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">Sign out</button></div>
  <div class="incoming" hidden><strong role="status" aria-live="polite"></strong><button type="button" class="viewPending">View pending</button><button type="button" aria-label="Dismiss notification" class="dismissNotice">×</button></div>
  <div class="reviewBody">
- <form class="ownerLogin"><h2>Payment review</h2><p>Sign in to review transfers and manage Pro access.</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View payments</button></form>
+ <form class="ownerLogin"><h2>Payment review</h2><p>${setupAlerts?'Sign in to set up payment notifications on this device.':'Sign in to review transfers and manage Pro access.'}</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View payments</button></form>
  <p role="alert" class="reviewError"></p>
  <div class="reviewPanel" hidden>
  <div class="reviewHead">
@@ -109,8 +110,7 @@ export function review(dialog){
  </div>
  <div id="alertOptions" hidden>
  <div class="mobileAlerts"></div>
- <div class="alertSettings"><div class="channels"></div><p class="alertNote" role="status"></p>
- </div></div>
+ </div>
  <div class="ledger">
  <div class="ledgerTools">
  <div class="reviewFilters" role="group" aria-label="Filter payments"></div>
@@ -128,33 +128,9 @@ export function review(dialog){
  <p class="bankReminder">${I('shield',18)} Check the name and amount in Meezan Bank. Approve each received payment only once. All times are in Pakistan time.</p>
  </div></div>`
  const find=s=>dialog.querySelector(s)
- const form=find('form'),list=find('.reviewList'),error=find('[role=alert]'),refresh=find('.refresh'),note=find('.alertNote')
+ const form=find('form'),list=find('.reviewList'),error=find('[role=alert]'),refresh=find('.refresh')
  const button=(label,fn)=>{const b=document.createElement('button');b.className='outline';b.textContent=label;b.onclick=fn;return b}
- function channels(){
- const permission=window.Notification?.permission
- const desktop=permission==='granted'
- const status=desktop?'Enabled':permission==='denied'?'Blocked':permission?'Off':'Unavailable'
- const channel=(icon,name,state,on)=>`<div class="channel">${I(icon,18)}<div>${name}<small class="${on?'enabled':''}">${state}</small></div></div>`
- const box=find('.channels')
- box.innerHTML=channel('desktop','Desktop',status,desktop)
- note.textContent=desktop?'Keep this panel open for desktop alerts.':permission==='denied'?'Allow notifications in your browser’s site settings, then refresh.':permission?'Enable notifications to get alerts while this panel is open.':'Open this page in Chrome for desktop alerts.'
- if(/Android/i.test(navigator.userAgent)){box.firstElementChild.remove();note.textContent='Use Android background alerts above.';return}
- if(desktop||permission==='default'){
- const action=button(desktop?'Test alert':'Enable desktop alerts',async()=>{
- try{
- if(!desktop){
- const p=await Notification.requestPermission()
- channels()
- if(p!=='granted'){note.textContent=p==='denied'?'Notifications blocked. Allow notifications in site settings.':'Permission was not granted. Choose Allow in the browser prompt.';return}
- }
- new Notification('Devfolio · Test alert',{body:'Desktop alerts are enabled for payment review.'})
- note.textContent='Test alert requested. If it does not appear, check system notification settings.'
- }catch{note.textContent='This browser could not show an alert. Try desktop Chrome and check site permissions.'}
- })
- action.className=desktop?'outline':'primary'
- box.append(action)
- }
- }
+ let refreshDevices
  let previousOverdue=0
  const overdue=row=>row.status==='pending'&&Date.now()-row.submitted>=86400000
  const matches=(row,key)=>(key==='overdue'&&overdue(row))||key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
@@ -163,9 +139,11 @@ export function review(dialog){
  const more=find('.loadOlder')
  more.onclick=()=>{limit+=200;run({action:'list'})}
  const toggle=find('.alertToggle')
+ if(setupAlerts){find('#alertOptions').hidden=false;toggle.setAttribute('aria-expanded','true')}
  toggle.onclick=()=>{
  const options=find('#alertOptions')
  options.hidden=!options.hidden
+ if(!options.hidden)refreshDevices?.()
  toggle.setAttribute('aria-expanded',String(!options.hidden))
  }
  search.oninput=()=>draw()
@@ -308,11 +286,14 @@ export function review(dialog){
  }
  if(row.push_state){
  const state=row.push_state
- const labels={sent:'Accepted by push service',sending:'Sending…',offline:'No phone connected',expired:'Reconnect your phone',failed:'Could not send',unknown:'Delivery unconfirmed'}
+ const labels={sent:'Accepted by push service',sending:'Sending…',offline:'No devices connected',expired:'Reconnect device',partial:'Some alerts failed',failed:'Could not send',unknown:'Delivery unconfirmed'}
  const badge=document.createElement('div')
  badge.className='pushResult '+state
  const detail=document.createElement('span')
- detail.textContent='Mobile alert · '+(labels[state]||labels.failed)+' · '+pkTime(row.push_time)
+ const results=JSON.parse(row.push_results||'[]')
+ const devices=results.map(r=>(r.type==='desktop'?'Desktop':r.type==='mobile'?'Mobile':'Browser')+' · '+(labels[r.state]||labels.failed))
+ const message=devices.length&&['partial','sent','failed','expired'].includes(state)?devices.join(' / '):labels[state]||labels.failed
+ detail.textContent='Device alerts · '+message+' · '+pkTime(row.push_time)
  badge.append(detail)
  if(row.status==='pending'&&!['sent','sending'].includes(state)){
  const retry=button('Retry alert',()=>run({action:'push-retry',id:row.id}))
@@ -370,7 +351,7 @@ export function review(dialog){
  try{
  const result=await request({id,limit,...data},password)
  if(!dialog.open||!list.isConnected){stopPolling();return}
- if(form.hidden===false)mobileAlerts(find('.mobileAlerts'),data=>request(data,password))
+ if(form.hidden===false)refreshDevices=mobileAlerts(find('.mobileAlerts'),data=>request(data,password))
  form.hidden=true
  find('.reviewPanel').hidden=refresh.hidden=false
  const waiting=result.orders.filter(x=>x.status==='pending')
@@ -385,8 +366,8 @@ export function review(dialog){
  if(!timer||fresh.length||waiting.length!==seen.size)incoming.querySelector('strong').textContent=message
  }
  if(timer&&fresh.length){
- if(window.Notification?.permission==='granted'&&find('.mobileAlerts').dataset.connected!=='true'&&!/Android/i.test(navigator.userAgent)){
- try{new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{note.textContent='Desktop alert failed. Check browser permissions.'}
+ if(window.Notification?.permission==='granted'&&find('.mobileAlerts').dataset.connected==='false'&&!localStorage.getItem('devfolio.pushManaged')&&!/Android/i.test(navigator.userAgent)){
+ try{new Notification('Devfolio · Payment review',{body:fresh.length+' new transfer request(s). Verify in Meezan Bank.'})}catch{find('.pushMessage').textContent='Desktop alert failed. Check browser permissions.'}
  }
  }
  seen=new Set(waiting.map(x=>x.id))
@@ -403,7 +384,7 @@ export function review(dialog){
  }
  if(!quiet||sync.dataset.failed)error.textContent=''
  delete sync.dataset.failed
- if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
+ if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{}}
  if(changing&&['approve','reject','revoke','reapprove'].includes(data.action))opened=''
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  if(firstLoad&&id){
@@ -418,7 +399,7 @@ export function review(dialog){
  if(changing){
  const changed=result.orders.find(row=>row.id===data.id)
  const notice=find('.actionResult')
- notice.textContent='DF-'+data.id+' · '+(data.action==='reapprove'&&changed?.restored_at?'Re-approved until '+pkTime(changed.expiry):data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the mobile alert status below'):changed?.status||'Review refreshed')
+ notice.textContent='DF-'+data.id+' · '+(data.action==='reapprove'&&changed?.restored_at?'Re-approved until '+pkTime(changed.expiry):data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the device alert status below'):changed?.status||'Review refreshed')
  }
  }catch(e){if(!list.isConnected||!dialog.open)return;error.textContent=e.message;find('.syncStatus').dataset.failed='yes';find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
  finally{
