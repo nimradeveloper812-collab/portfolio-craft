@@ -1,5 +1,5 @@
 import {managePush,paymentPush} from '../lib/push.js'
-import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,revokeOrder,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
+import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,revokeOrder,reapproveOrder,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 import {billingBrowser} from '../lib/browser.js'
 
@@ -29,16 +29,19 @@ export default async function orders(req,res){
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
  const push=['push-info','push-enable','push-off'].includes(action)
- const admin=push||['list','approve','reject','revoke','retry','push-retry'].includes(action)
+ const admin=push||['list','approve','reject','revoke','reapprove','retry','push-retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
  if(push)return reply(200,await managePush(sql,data))
  if(admin){
  if(action!=='list'){
  if(typeof id!=='string'||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
- if(action==='revoke'){
+ if(action==='reapprove'){
+ if(data.confirmed!==true||!Number.isSafeInteger(data.revokedAt))return reply(400,{})
+ if(!await reapproveOrder(id,data.revokedAt))return reply(409,{error:'not_restorable'})
+ }else if(action==='revoke'){
  if(data.confirmed!==true)return reply(400,{})
- if(!await revokeOrder(id))return reply(409,{error:'not_current'})
+ if(!await revokeOrder(id,data.restoredAt))return reply(409,{error:'not_current'})
  }else if(action==='push-retry'){
  await paymentPush(sql,{id},true)
  }else if(action==='retry'){
@@ -51,7 +54,7 @@ export default async function orders(req,res){
  }
  const now=Date.now()
  const limit=Number.isInteger(data.limit)?Math.min(5000,Math.max(200,data.limit)):200
- const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,revoked_at,
+ const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,rv.revoked_at,ra.restored_at,
  case when o.status='approved' then (
  select max(older.expiry) from billing_orders older where older.customer=o.customer
  and older.status='approved' and older.expiry<o.expiry and older.expiry>${now}
@@ -67,8 +70,9 @@ export default async function orders(req,res){
  when expiry<=${now} then 'expired'
  when expiry<=${now+3*86400000} then 'expiring'
  else 'active' end as plan
- from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_revocations rv on rv.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
- order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0),coalesce(revoked_at,0)) desc, id desc limit ${limit}`
+ from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_revocations rv on rv.order_id=o.id
+ left join billing_reapprovals ra on ra.order_id=o.id and ra.revoked_at=rv.revoked_at left join billing_push_log pl on pl.request_id=o.id
+ order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0),coalesce(rv.revoked_at,0),coalesce(ra.restored_at,0)) desc, id desc limit ${limit}`
  const env=process.env
  return reply(200,{orders,alerts:{
  email:Boolean(env.RESEND_API_KEY&&env.BILLING_FROM),
@@ -79,6 +83,13 @@ export default async function orders(req,res){
  if(!customer)return reply(400,{})
  const browser=billingBrowser(req,res)
  if(!await matchesBrowser(sql,customer,browser))return reply(403,{error:'browser_required'})
+ if(action==='restoration'){
+ if(!browser)return reply(403,{error:'browser_required'})
+ const [row]=await sql`select o.status from billing_orders o join billing_revocations r on r.order_id=o.id
+ where o.customer=${customer} and o.expiry>${Date.now()} and o.status in ('revoked','approved')
+ order by (o.status='approved') desc, o.expiry desc limit 1`
+ return reply(200,{status:row?.status||null})
+ }
  if(action==='check-browser')return reply(browser?200:403,{available:!!browser})
  if(typeof id!=='string'||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
  if(action==='cancel'){

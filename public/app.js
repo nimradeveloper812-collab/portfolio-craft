@@ -278,6 +278,7 @@ function look(i,demo=false){
 }
 function upgrade(reason){checkout(dialog,reason,refreshPlan)}
 function refreshPlan(reason){
+ if(reason==='restored'&&dialog.open&&dialog.className==='checkout')dialog.close()
  if(dialog.open&&dialog.className==='checkout'&&dialog.querySelector('.activeMark')&&(reason==='updated'||!active()))dialog.close()
  if(!active()&&dialog.open&&dialog.classList.contains('look'))dialog.close()
  if(dialog.open&&dialog.classList.contains('setup')){
@@ -288,7 +289,7 @@ function refreshPlan(reason){
  $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
  if(document.body.classList.contains('landing'))landing()
  panel();site()
- toast(reason==='updated'?'Your Pro membership has changed. Check your end date under Pro.':active()?'Pro activated. All 30 designs are available.':'Pro access ended. Your draft is still here.')
+ toast(reason==='restored'?'Pro restored. No new payment needed.':reason==='updated'?'Your Pro membership has changed. Check your end date under Pro.':active()?'Pro activated. All 30 designs are available.':'Pro access ended. Your draft is still here.')
 }
 function proOnly(label){
  return '<div class="proNote">'+badge+'<h4>'+label+'</h4><p>Unlock this feature, all 30 templates and downloads without Devfolio branding for $2 · PKR 553 per month.</p><p>Access starts after payment approval. Your draft stays on this device.</p>'+btn('upgrade','spark','Unlock Pro','primary')+'</div>'

@@ -48,18 +48,31 @@ export async function activate(key,onExpire){
 }
 // Open tabs can outlive an approval. Recheck when returning and while editing.
 export function watchMembership(refresh){
- let checking=false
+ let checking=false,watchRevoked=true
  async function check(){
- if(checking||document.hidden||!active()||!account.key)return
+ if(checking||document.hidden)return
  checking=true
- const order=account.receipt?.order
  try{
+ if(active()&&account.key){
+ watchRevoked=true
+ const order=account.receipt?.order
  await activate(account.key,refresh)
  if(order!==account.receipt?.order)refresh('updated')
+ return
+ }
+ // A revoked browser no longer has an active license. Reuse the original buyer
+ // identity and cookie, then let the normal server check grant access.
+ const key=localStorage.getItem('devfolio.buyer')
+ if(!key||(!watchRevoked&&!reviewedOrder))return
+ const {status}=await request({action:'restoration'},key)
+ if(status!=='approved'){watchRevoked=status==='revoked';return}
+ await activate(key,refresh)
+ refresh('restored')
  }catch{
  // A denied membership is cleared by activate. Retry connection errors at the next check.
  }finally{checking=false}
  }
+ if(!active())check()
  window.addEventListener('focus',check)
  document.addEventListener('visibilitychange',check)
  setInterval(check,30000)

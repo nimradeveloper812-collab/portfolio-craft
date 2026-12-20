@@ -22,6 +22,7 @@ export async function request(data,secret=browserSecret()){
  const hint={database_url:'Check TURSO_DATABASE_URL.',database_credentials:'Check the Turso database credentials.',owner_setup:'Set BILLING_ADMIN_PASSWORD to at least 20 characters.'}[setting]
  throw Error(hint?hint+' Save in Vercel Production and redeploy.':'Unable to connect to the billing database. Check the Turso connection.')
  }
+ if(data.action==='reapprove'&&response.status===409)throw Error('This payment has changed or expired. Refresh before trying again.')
  if(data.action==='revoke'&&response.status===409)throw Error('This approval is no longer current. Refresh to see the latest payment.')
  if(data.action==='submit'&&response.status===409)throw Error('There is already a payment request. Check your status or contact support. Do not pay again.')
  if(!response.ok)throw Object.assign(Error(({400:'Check the account name and transfer date.',403:'Check your admin password.',409:'Duplicate order. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.'),{status:response.status})
@@ -232,10 +233,10 @@ export function review(dialog){
  cell(tr,row.sent_on?bankDate(row.sent_on):'',row.paid_on?'Credited '+bankDate(row.paid_on):'')
  timestamp(tr,row.submitted)
  timestamp(tr,row.issued)
- timestamp(tr,row.revoked_at||row.expiry)
+ timestamp(tr,row.status==='revoked'?row.revoked_at:row.expiry)
  const state=row.status==='approved'?row.plan:row.status
  const caption=({pending:'Pending',active:'Active',expiring:'Ending soon',expired:'Expired',renewed:'Renewed',rejected:'Rejected',revoked:'Revoked'})[state]||row.status
- const stateCell=cell(tr,caption,row.cancelled?'Cancelled '+pkTime(row.cancelled).split(',')[0]:overdue(row)?'Waiting 24h+':'')
+ const stateCell=cell(tr,caption,row.cancelled?'Cancelled '+pkTime(row.cancelled).split(',')[0]:overdue(row)?'Waiting 24h+':row.restored_at?'Re-approved':row.status==='revoked'&&row.expiry<=Date.now()?'Term ended':'')
  stateCell.firstChild.className='payState '+state
  const action=tr.insertCell()
  action.dataset.label='Action'
@@ -255,12 +256,19 @@ export function review(dialog){
  approve.className='primary approvePayment'
  action.append(approve)
  }
+ if(state==='revoked'&&row.revoked_at&&row.expiry>Date.now()){
+ const restore=button('Re-approve',()=>{
+ if(confirm('Re-approve Pro for '+row.sender+' (DF-'+row.id+')?\n\nRestore this payment until '+pkTime(row.expiry)+'. No new payment is needed.'))run({action:'reapprove',id:row.id,revokedAt:row.revoked_at,confirmed:true})
+ })
+ restore.className='primary approvePayment restorePayment'
+ action.append(restore)
+ }
  if(state==='active'||state==='expiring'){
  const revoke=button('Revoke',()=>{
  const impact=row.previous_expiry
  ?'The earlier payment keeps Pro active until '+pkTime(row.previous_expiry)+'.'
  :'Pro access will end immediately. The portfolio draft will stay on the device.'
- if(confirm('Revoke the Pro approval for '+row.sender+' (DF-'+row.id+')?\n\n'+impact+' No refund will be issued.'))run({action:'revoke',id:row.id,confirmed:true})
+ if(confirm('Revoke the Pro approval for '+row.sender+' (DF-'+row.id+')?\n\n'+impact+' No refund will be issued.'))run({action:'revoke',id:row.id,restoredAt:row.restored_at,confirmed:true})
  })
  revoke.classList.add('revokePayment')
  action.append(revoke)
@@ -287,6 +295,8 @@ export function review(dialog){
  card.append(title)
  const notes=[]
  if(row.revoked_at)notes.push('Revoked by admin on '+pkTime(row.revoked_at)+' · Original end date '+pkTime(row.expiry))
+ if(row.restored_at)notes.push('Re-approved by admin on '+pkTime(row.restored_at))
+ if(row.status==='revoked'&&row.expiry<=Date.now())notes.push('The original paid period has ended.')
  if(row.reference)notes.push('Previous transfer ID · '+row.reference)
  if(row.credit)notes.push('Meezan reference · '+row.credit)
  if(row.cancelled)notes.push('Cancelled by customer · '+pkTime(row.cancelled))
@@ -394,7 +404,7 @@ export function review(dialog){
  if(!quiet||sync.dataset.failed)error.textContent=''
  delete sync.dataset.failed
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
- if(changing&&['approve','reject','revoke'].includes(data.action))opened=''
+ if(changing&&['approve','reject','revoke','reapprove'].includes(data.action))opened=''
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  if(firstLoad&&id){
  const linked=list.querySelector('.linkedOrder')
@@ -408,7 +418,7 @@ export function review(dialog){
  if(changing){
  const changed=result.orders.find(row=>row.id===data.id)
  const notice=find('.actionResult')
- notice.textContent='DF-'+data.id+' · '+(data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the mobile alert status below'):changed?.status||'Review refreshed')
+ notice.textContent='DF-'+data.id+' · '+(data.action==='reapprove'&&changed?.restored_at?'Re-approved until '+pkTime(changed.expiry):data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the mobile alert status below'):changed?.status||'Review refreshed')
  }
  }catch(e){if(!list.isConnected||!dialog.open)return;error.textContent=e.message;find('.syncStatus').dataset.failed='yes';find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
  finally{

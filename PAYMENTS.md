@@ -44,6 +44,13 @@ Pro access sirf admin dashboard mein approved, active payment record se milta ha
 - **More → Revoked** mein record milega. **Details** mein revoke ka waqt aur purani expiry rahegi. Draft aur pehle se download hui files customer ke paas rahengi.
 - Revoke se paise refund nahi hote. Alag se refund ho to uska record apne paas rakhein.
 
+### Ghalti se revoke ho jaye
+
+**More → Revoked** kholein. Naam aur order number check karein. **Re-approve** dabayein aur original end date dekh kar confirm karein. **Details** mein revoke aur re-approval ka waqt dikhayega.
+
+- Usi order ki baqi muddat wapas milti hai. Approval ki pehli tareekh aur expiry wohi rehti hain. Expiry guzar gayi ho to Re-approve available nahi hoga.
+- Customer ko dobara paise ya request bhejne ki zaroorat nahi. Original browser mein cookies aur site data maujood hon to website kholne par, ya khule tab mein aglay 30 second ke check par, access wapas mil jayegi. Agar access na aaye to pehle original browser mein page refresh karein aur order check karein.
+
 ### Cancellation aur expiry
 
 Customer payment wale browser mein **Manage Pro → Cancel subscription** select karke confirm kar sakta hai. **More → Cancelled** filter mein sender ka diya hua naam, order ID aur cancellation ka waqt dekhein. Paid period ke end tak Pro chalta rahega. Automatic debit ya refund nahi hota.
