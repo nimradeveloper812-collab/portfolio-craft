@@ -21,7 +21,8 @@ let browser
 try{
  browser=await chromium.launch({channel:'chrome'})
  const root='http://127.0.0.1:3267/'
- const buyer=await browser.newPage({viewport:{width:375,height:780}})
+ const buyerContext=await browser.newContext({viewport:{width:375,height:780}})
+ const buyer=await buyerContext.newPage()
  const owner=await browser.newPage()
  for(const page of [owner,buyer]){page.setDefaultTimeout(7000);page.on('pageerror',e=>console.error(e.message))}
  await buyer.goto(root)
@@ -44,6 +45,15 @@ try{
  await buyer.waitForSelector('#checkStatus')
  }
  await submit('TEST12345')
+ async function checkTemplates(count){
+ const tab=await buyer.context().newPage()
+ await tab.goto(root)
+ await tab.click('.top [data-act=begin]')
+ await tab.waitForSelector('dialog.setup')
+ assert.equal(await tab.locator('select[name=design] option').count(),count)
+ await tab.close()
+ }
+ await checkTemplates(5)
  const credentials=await buyer.evaluate(()=>localStorage.getItem('devfolio.device')+':'+localStorage.getItem('devfolio.buyer'))
  const checkPro=async(page,token=credentials)=>(await page.request.post(root+'api/pro',{headers:{Authorization:'Bearer '+token}})).status()
  assert.equal(await checkPro(buyer),403,'Pending orders must not activate Pro')
@@ -110,6 +120,7 @@ try{
  await owner.waitForSelector('.reviewList h3:text("APPROVED")')
  await buyer.click('#checkStatus')
  await buyer.waitForSelector('.activeMark')
+ await checkTemplates(30)
  const first=await buyer.evaluate(async()=>await fetch('/api/pro').then(r=>r.status))
  assert.equal(first,200)
  assert.equal(await checkPro(owner),403,'Local storage alone cannot move an approval to a second browser')

@@ -14,6 +14,12 @@ try{
  await page.goto(root)
  assert.equal((await page.request.get(root+'api/pro')).status(),403)
  await page.waitForSelector('.card')
+ await page.click('.top [data-act=begin]')
+ const choices=page.locator('dialog.setup select[name=design]')
+ assert.deepEqual(await choices.locator('option').evaluateAll(nodes=>nodes.map(o=>o.value)),['0','1','5','8','10'])
+ await choices.selectOption('5')
+ await page.waitForSelector('dialog.setup .bentoMode')
+ await page.click('dialog [data-act=close]')
  assert.equal(await page.locator('.card .freeTier').count(),5)
  assert.equal(await page.locator('.card .tier:not(.freeTier)').count(),25)
  const draft={name:'Demo Student',role:'Analyst',title:'Student work',bio:'Example',theme:'Light',font:'Modern',skills:[],layout:'Vector',services:[{title:'Premium service'}],awards:[{title:'Premium award'}],testimonials:[{title:'Premium quote'}],posts:[{title:'Premium story'}],booking:'https://example.com/paid'}
@@ -40,6 +46,8 @@ try{
  await page.waitForSelector('.proNote')
  assert.equal(await page.locator('#fields [data-act^="add:"]').count(),0)
  }
+ await page.click('[data-act="tab:Design"]')
+ assert.equal(await page.locator('.templates [data-act^="style:"]').count(),5)
  const download=page.waitForEvent('download')
  await page.click('#download')
  const html=await readFile(await (await download).path(),'utf8')

@@ -220,8 +220,15 @@ function example(style,i,name,role){
  return show(model)
 }
 const mini=(style,i,name,role)=>`<div class="mini" inert><div class="canvas">${example(style,i,name,role).replace(/ id="[^"]*"/g,'')}</div></div>`
+function availableTemplates(){
+ const pro=active()
+ return Array.from(styles.entries()).filter(([,style])=>pro||!paid(style.layout))
+}
+function setupOptions(selected){
+ return availableTemplates().map(([index,style])=>`<option value="${index}" ${index===selected?'selected':''}>${style.title} · ${style.category}</option>`).join('')
+}
 function templateOptions(){
- return '<div class="templates">'+styles.map((style,i)=>`<button type="button" data-act="style:${i}" class="${style.layout===p.layout?'active':''}">${mini(style,i)}<span class="label">${style.title}${paid(style.layout)&&!active()?badge:''}${style.layout===p.layout?I('check'):''}</span></button>`).join('')+'</div>'
+ return '<div class="templates">'+availableTemplates().map(([i,style])=>`<button type="button" data-act="style:${i}" class="${style.layout===p.layout?'active':''}">${mini(style,i)}<span class="label">${style.title}${style.layout===p.layout?I('check'):''}</span></button>`).join('')+'</div>'
 }
 function look(i,demo=false){
  const style=styles[i]
@@ -243,7 +250,12 @@ function look(i,demo=false){
 }
 function upgrade(reason){checkout(dialog,reason,refreshPlan)}
 function refreshPlan(){
- if(!active()&&dialog.open&&(dialog.classList.contains('look')||dialog.classList.contains('setup')))dialog.close()
+ if(!active()&&dialog.open&&dialog.classList.contains('look'))dialog.close()
+ if(dialog.open&&dialog.classList.contains('setup')){
+ const selector=dialog.querySelector('select[name=design]')
+ selector.innerHTML=setupOptions(+selector.value)
+ selector.onchange()
+ }
  $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
  if(document.body.classList.contains('landing'))landing()
  panel();site()
@@ -298,8 +310,8 @@ function begin(i){
  }
  i ??= visibleStyles().find(j=>active()||!paid(styles[j].layout)) ?? 0
  const chosen=styles[i]
- modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i,trialName())}</div><label>Template<select name="design">${styles.map((style,j)=>`<option value="${j}" ${i===j?'selected':''}>${style.title} · ${style.category}${paid(style.layout)&&!active()?" · Pro":""}</option>`).join('')}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text',trialName(),'placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
- if(!active()&&paid(styles[+data.design].layout))throw Error('Choose a free template to continue or upgrade from Pricing.')
+ modal('Create your portfolio',`<div class="reviewStyle"><div class="sampleFrame">${mini(chosen,i,trialName())}</div><label>Template<select name="design">${setupOptions(i)}</select></label><p>You can change the design at any time.</p></div>`+input('name','Full name','text',trialName(),'placeholder="Your name"')+input('role','Professional title','text','','list="careers" placeholder="Select or enter a role"')+roleList().replace('id="roles"','id="careers"')+'<label>Degree or course (optional)<input name="degree" placeholder="Your qualification"></label>'+'<label>College or university (optional)<input name="school"></label><label>Contact email (optional)<input type="email" name="email"></label>','Continue to skills',data=>{
+ if(!availableTemplates().some(([index])=>String(index)===data.design))throw Error('Choose a free template to continue or upgrade from Pricing.')
  createProfile(data)
  applyStyle(+data.design)
  editor();update(true,true);dialog.close()
@@ -310,17 +322,12 @@ function begin(i){
  const personalize=()=>{
  const index=+selector.value
  const form=dialog.querySelector('form')
- dialog.querySelector('.sampleFrame').innerHTML=paid(styles[index].layout)&&!active()?mini(styles[index],index):mini(styles[index],index,form.elements.name.value.trim(),form.elements.role.value.trim())
+ if(!styles[index]||(!active()&&paid(styles[index].layout)))return
+ dialog.querySelector('.sampleFrame').innerHTML=mini(styles[index],index,form.elements.name.value.trim(),form.elements.role.value.trim())
  fitMiniatures(dialog)
  }
  for(const key of ['name','role'])dialog.querySelector('[name='+key+']').oninput=personalize
- selector.onchange=()=>{
- const locked=paid(styles[+selector.value].layout)&&!active()
- dialog.querySelector('.reviewStyle p').textContent=locked?'Pro template. Select a free design to continue.':'You can change the design at any time.'
- dialog.querySelector('form>.primary').textContent=locked?'Select a free template above':'Continue to skills'
- dialog.querySelector('form>.primary').disabled=locked
- personalize()
- }
+ selector.onchange=personalize
  fitMiniatures(dialog)
 }
 function writeBio(){
