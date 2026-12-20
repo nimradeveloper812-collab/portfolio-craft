@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 
-const types={txt:'text/plain',xml:'application/xml',html:'text/html; charset=utf-8',jpg:'image/jpeg',svg:'image/svg+xml',js:'text/javascript',css:'text/css',woff2:'font/woff2'}
+const types={txt:'text/plain',xml:'application/xml',html:'text/html; charset=utf-8',jpg:'image/jpeg',png:'image/png',ico:'image/x-icon',svg:'image/svg+xml',js:'text/javascript',css:'text/css',woff2:'font/woff2'}
 const headers={
  'Cache-Control':'no-store',
  'X-Content-Type-Options':'nosniff',
