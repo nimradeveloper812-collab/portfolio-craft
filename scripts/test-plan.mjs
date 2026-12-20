@@ -56,7 +56,7 @@ export async function checkPlan(page){
  await page.click('#receiptForm .primary')
  await page.waitForSelector('#checkStatus')
  const approval=await page.request.post(root+'/api/orders',{headers:{Authorization:'Bearer '+password},data:{
- action:'approve',id,credit:'TEST12345',confirmed:true,paidOn:new Date().toISOString().slice(0,10)}})
+ action:'approve',id,confirmed:true}})
  assert.equal(approval.status(),200)
  await page.click('#checkStatus')
  await page.waitForSelector('.checkout .activeMark')

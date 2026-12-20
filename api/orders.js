@@ -19,7 +19,7 @@ export default async function orders(req,res){
  if(raw===undefined){raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2000)return reply(413,{})}}
  const data=typeof raw==='string'?JSON.parse(raw):raw
  if(!data||JSON.stringify(data).length>2000)return reply(400,{})
- const {action,id,method='Not specified',sender,credit,sentOn}=data
+ const {action,id,method='Not specified',sender,sentOn}=data
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
  const issue=setupIssue()
  if(action==='ready'&&(!issue||issue==='owner_setup')){
@@ -42,17 +42,18 @@ export default async function orders(req,res){
  const [row]=await sql`select * from billing_orders where id=${id} and status='pending'`
  if(row)await notify(sql,row)
  }else{
- if(action==='approve'&&(data.confirmed!==true||typeof credit!=='string'||!/^[-A-Z0-9]{5,48}$/.test(credit)))return reply(400,{})
- const paidOn=data.paidOn
- if(action==='approve'){
- if(!validDate(paidOn))return reply(400,{})
- }
- await decide(id,credit,action==='reject',paidOn)
+ if(action==='approve'&&data.confirmed!==true)return reply(400,{})
+ await decide(id,action==='reject')
  }
  }
  const now=Date.now()
  const limit=Number.isInteger(data.limit)?Math.min(5000,Math.max(200,data.limit)):200
  const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,
+ case when o.status='pending' then exists(
+ select 1 from billing_orders other left join billing_sent dates on dates.request_id=other.id
+ where other.id<>o.id and other.status<>'rejected' and lower(trim(other.sender))=lower(trim(o.sender))
+ and other.amount=o.amount and dates.sent_on is bs.sent_on
+ ) end as similar,
  case when push_state='sending' and push_time<${now-60000} then 'unknown' else push_state end as push_state,push_time,
  case when status!='approved' then null
  when exists(select 1 from billing_orders newer where newer.customer=o.customer and newer.expiry>o.expiry and newer.status='approved') then 'renewed'

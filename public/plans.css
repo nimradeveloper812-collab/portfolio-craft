@@ -202,7 +202,7 @@ dialog.checkout.adminReview{width:100%!important;max-width:none;height:100dvh;ma
 .adminReview .reviewError:not(:empty){background:#fff5ee;border-radius:10px;padding:12px;margin:0 0 12px}
 .adminReview .reviewHead{flex-wrap:wrap;margin-bottom:20px}
 .adminReview .reviewHead h2{font-size:clamp(27px,3vw,36px);letter-spacing:-.055em}
-.ownerTools,.ledgerTools,.ledgerFoot,.verifyCredit{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ownerTools,.ledgerTools,.ledgerFoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ownerTools button,.ledgerTools button{white-space:nowrap}
 .adminReview .ownerTools .outline{background:white;border-color:#dcdcea}
 .adminReview .ownerTools button[aria-expanded=true]{background:#ebe7ff;color:#5235be}
@@ -234,12 +234,12 @@ dialog.checkout.adminReview{width:100%!important;max-width:none;height:100dvh;ma
 .payState.rejected,.payState.expired{background:#fff0f0;color:#9a3444}
 .paymentsTable .reviewList button{margin:0;font-size:13px;height:auto;min-height:36px;padding:8px 14px}
 .paymentsTable td:last-child button{width:auto}
+.paymentsTable tr[data-order] td:last-child button{display:inline-flex;justify-content:center;align-items:center;vertical-align:middle}
 .paymentsTable .detailRow td{background:#f8f8fd}
 .paymentsTable .reviewList section{margin:0;padding:16px 20px;display:flex;flex-direction:column;gap:5px}
-.paymentsTable .reviewList .verifyCredit{order:1;margin-top:10px;align-items:flex-end}
-.verifyCredit label{min-width:160px;flex:1 1 210px;max-width:340px}
-.adminReview .verifyCredit input{display:block;width:100%;margin-top:6px;height:42px;background:white}
-.paymentsTable .reviewList .verifyCredit button{height:42px}
+.paymentsTable .reviewList button.approvePayment{margin-right:8px}
+.paymentsTable .reviewList button.rejectPayment{align-self:flex-start;color:#a22234;margin-top:10px}
+.paymentsTable td small.possibleDuplicate{color:#995410;font-weight:600}
 .paymentsTable .pushResult{font-size:12px;background:transparent;padding:0;justify-content:flex-start;margin:0}
 .adminReview .bankReminder{margin:14px 0}
 #receiptForm input[type=date]{display:block;min-width:0;width:100%}
@@ -261,13 +261,13 @@ dialog.checkout.adminReview{width:100%!important;max-width:none;height:100dvh;ma
  .paymentsTable .payer{grid-column:1/-1}
  .paymentsTable tr.linkedOrder{box-shadow:inset 3px 0 #7052e7}
  .paymentsTable tr.linkedOrder td:first-child{box-shadow:none}
- .paymentsTable tr[data-order] td:last-child{grid-column:1/-1}
+ .paymentsTable tr[data-order] td:last-child{grid-column:1/-1;display:flex;gap:10px}
+ .paymentsTable .reviewList button.approvePayment{margin:0}
  .paymentsTable tr[data-order] td:last-child:before{display:none}
  .paymentsTable tr[data-order] td:last-child button{width:100%}
  .paymentsTable .detailRow td{padding:10px!important}
  .paymentsTable .reviewList section{padding:12px}
- .paymentsTable .verifyCredit label{max-width:none;min-width:0;flex-basis:100%}
- .adminReview .verifyCredit input,.adminReview .ledger input.transferSearch{font-size:16px}
+ .adminReview .ledger input.transferSearch{font-size:16px}
  .adminReview .ownerTools{width:100%}
  .adminReview .ownerTools button{flex:1}
  .adminReview .pushResult{flex-wrap:wrap}

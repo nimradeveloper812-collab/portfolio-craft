@@ -23,7 +23,7 @@ export async function request(data,secret=browserSecret()){
  throw Error(hint?hint+' Save in Vercel Production and redeploy.':'Unable to connect to the billing database. Check the Turso connection.')
  }
  if(data.action==='submit'&&response.status===409)throw Error('There is already a payment request. Check your status or contact support. Do not pay again.')
- if(!response.ok)throw Object.assign(Error(({400:'Check the account name and transfer date.',403:'Check your admin password.',409:'Duplicate order or credit. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.'),{status:response.status})
+ if(!response.ok)throw Object.assign(Error(({400:'Check the account name and transfer date.',403:'Check your admin password.',409:'Duplicate order. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.'),{status:response.status})
  return response.json()
 }
 const attempted='devfolio.submitting'
@@ -110,18 +110,18 @@ export function review(dialog){
  <div class="ledger">
  <div class="ledgerTools">
  <div class="reviewFilters" role="group" aria-label="Filter payments"></div>
- <input class="transferSearch" type="search" aria-label="Search payments" placeholder="Search name, order or bank reference">
+ <input class="transferSearch" type="search" aria-label="Search payments" placeholder="Search name or order number">
  </div>
  <div class="actionResult" role="status"></div>
  <div class="tableScroll">
  <table class="paymentsTable" aria-label="Payments and Pro subscriptions">
- <thead><tr><th scope="col">Account name</th><th scope="col">Amount</th><th scope="col">Date sent</th><th scope="col">Submitted</th><th scope="col">Bank credit</th><th scope="col">Approved</th><th scope="col">Pro ends</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+ <thead><tr><th scope="col">Account name</th><th scope="col">Amount</th><th scope="col">Date sent</th><th scope="col">Submitted</th><th scope="col">Approved</th><th scope="col">Pro ends</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
  <tbody class="reviewList"></tbody>
  </table>
  </div>
  <div class="ledgerFoot"><span class="recordCount"></span><button class="outline loadOlder" hidden>Load older payments</button></div>
  </div>
- <p class="bankReminder">${I('shield',18)} Match the name, amount and date with a settled Meezan credit before approval. All times are in Pakistan time.</p>
+ <p class="bankReminder">${I('shield',18)} Check the name and amount in Meezan Bank. Approve each received payment only once. All times are in Pakistan time.</p>
  </div></div>`
  const find=s=>dialog.querySelector(s)
  const form=find('form'),list=find('.reviewList'),error=find('[role=alert]'),refresh=find('.refresh'),note=find('.alertNote')
@@ -156,7 +156,6 @@ export function review(dialog){
  const matches=(row,key)=>(key==='overdue'&&overdue(row))||key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
  const search=find('.transferSearch')
  let opened='',limit=200
- const edits=new Map()
  const more=find('.loadOlder')
  more.onclick=()=>{limit+=200;run({action:'list'})}
  const toggle=find('.alertToggle')
@@ -227,9 +226,8 @@ export function review(dialog){
  sender.className='payer'
  sender.firstChild.dir='auto'
  cell(tr,'PKR '+row.amount,row.method==='Not specified'?'':row.method)
- cell(tr,row.sent_on?bankDate(row.sent_on):'')
+ cell(tr,row.sent_on?bankDate(row.sent_on):'',row.paid_on?'Credited '+bankDate(row.paid_on):'')
  timestamp(tr,row.submitted)
- cell(tr,row.paid_on?bankDate(row.paid_on):'')
  timestamp(tr,row.issued)
  timestamp(tr,row.expiry)
  const state=row.status==='approved'?row.plan:row.status
@@ -239,15 +237,29 @@ export function review(dialog){
  const action=tr.insertCell()
  action.dataset.label='Action'
  const open=opened===row.id
- const show=button(open?'Close':row.status==='pending'?'Review':'Details',()=>{
+ const similar=row.similar?'Another payment has the same name, amount and date. Check that you received a separate transfer.':''
+ if(row.status==='pending'){
+ if(similar){
+ const warning=document.createElement('small')
+ warning.className='possibleDuplicate'
+ warning.textContent='Possible duplicate'
+ stateCell.append(warning)
+ }
+ const approve=button('Approve',()=>{
+ const prompt='Approve PKR '+row.amount+' from '+row.sender+' for DF-'+row.id+'?'
+ if(confirm(prompt+'\n\n'+(similar||'Confirm you received this payment in Meezan Bank.')))run({action:'approve',id:row.id,confirmed:true})
+ })
+ approve.className='primary approvePayment'
+ action.append(approve)
+ }
+ const show=button(open?'Close':'Details',()=>{
  opened=open?'':row.id
  draw()
  const current=list.querySelector('tr[data-order="'+row.id+'"]')
- current?.querySelector('button').focus({preventScroll:true})
+ current?.querySelector('button[aria-expanded]').focus({preventScroll:true})
  if(!open)current?.nextElementSibling?.scrollIntoView({block:'nearest'})
  })
  show.setAttribute('aria-expanded',String(open))
- if(row.status==='pending'&&!open)show.className='primary'
  action.append(show)
  if(!open)continue
  const details=list.insertRow()
@@ -265,8 +277,7 @@ export function review(dialog){
  if(row.credit)notes.push('Meezan reference · '+row.credit)
  if(row.cancelled)notes.push('Cancelled by customer · '+pkTime(row.cancelled))
  if(row.status==='pending'){
- const similar=orders.some(o=>o.id!==row.id&&o.sender.toLowerCase()===row.sender.toLowerCase()&&o.status!=='rejected'&&o.sent_on===row.sent_on)
- notes.push(similar?'Another payment has the same name and date. Verify separate credits before approving.':'Verify this account name and amount in your Meezan statement. Leave it pending if unsure.')
+ notes.push(similar||'Verify this account name and amount in your Meezan statement. Leave it pending if unsure.')
  }
  for(const value of notes){
  const line=document.createElement('p');line.textContent=value;card.append(line)
@@ -286,32 +297,11 @@ export function review(dialog){
  card.append(badge)
  }
  if(row.status==='pending'){
- const input=document.createElement('input')
- input.placeholder='Unique Meezan credit reference'
- input.setAttribute('aria-label',input.placeholder)
- const label=document.createElement('label')
- label.textContent='Date credited by Meezan'
- const date=document.createElement('input')
- date.type='date';date.max=today();date.required=true
- date.value=row.sent_on||''
- if(edits.has(row.id))[input.value,date.value]=edits.get(row.id)
- input.oninput=date.oninput=()=>edits.set(row.id,[input.value,date.value])
- const reference=document.createElement('label')
- reference.textContent='Meezan credit reference'
- input.placeholder='From your statement'
- reference.append(input)
- label.append(date)
- const approve=button('Approve transfer',()=>{
- const credit=input.value.trim().toUpperCase()
- if(!/^[-A-Z0-9]{5,48}$/.test(credit))return alert('Enter the Meezan statement reference (5–48 characters).')
- if(!date.reportValidity())return
- if(confirm('Verified PKR '+row.amount+' received from '+row.sender+' on '+bankDate(date.value)+' in Meezan Bank for DF-'+row.id+'?'))run({action:'approve',id:row.id,credit,paidOn:date.value,confirmed:true})
+ const reject=button('Reject payment',()=>{
+ if(confirm('Reject the request from '+row.sender+' for DF-'+row.id+'?'))run({action:'reject',id:row.id})
  })
- approve.className='primary'
- const controls=document.createElement('div')
- controls.className='verifyCredit'
- controls.append(reference,label,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
- card.prepend(controls)
+ reject.className='outline rejectPayment'
+ card.append(reject)
  if((alerts.email&&!row.email)||(alerts.whatsapp&&!row.whatsapp))card.append(button('Retry missing alerts',()=>run({action:'retry',id:row.id})))
  }
 
@@ -390,7 +380,7 @@ export function review(dialog){
  if(!quiet||sync.dataset.failed)error.textContent=''
  delete sync.dataset.failed
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
- if(changing&&['approve','reject'].includes(data.action)){edits.delete(data.id);opened=''}
+ if(changing&&['approve','reject'].includes(data.action))opened=''
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  if(firstLoad&&id){
  const linked=list.querySelector('.linkedOrder')

@@ -76,8 +76,8 @@ function saveDocument(order,paid){
  const heading=paid?'Payment receipt':'Order summary'
  const rows=paid?[
  ['Payment status','Approved by Devfolio'],
- ...(paid.paidOn?[['Payment date',bankDate(paid.paidOn)]]:[]),['Approved on',datePK(paid.issued)],['Pro access until',datePK(paid.expiry)],
- ['Transfer reference','Ending in '+paid.ending],['Amount received','PKR '+paid.amount]
+ ...(paid.paidOn?[['Payment date',bankDate(paid.paidOn)]]:paid.sentOn?[['Date sent',bankDate(paid.sentOn)]]:[]),['Approved on',datePK(paid.issued)],['Pro access until',datePK(paid.expiry)],
+ ...(paid.ending?[['Transfer reference','Ending in '+paid.ending]]:[]),['Amount received','PKR '+paid.amount]
  ]:[['Payment status','Unconfirmed · Not proof of payment'],['Bank','Meezan Bank'],...(title?[['Account title',title]]:[]),['Account number',bankNumber],['IBAN',iban],['Amount due','PKR '+amount]]
  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Devfolio · ${heading} · DF-${order}</title>
  <style>body{font:15px/1.6 system-ui,sans-serif;color:#201d35;max-width:650px;margin:5vh auto;padding:24px}strong{color:#5831c9;font-size:21px}h1{letter-spacing:-1px;margin-bottom:6px}p{color:#514c67}div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #e1deea}b{text-align:right}button{padding:12px 18px;background:#5831c9;color:white;border:none;border-radius:8px;cursor:pointer}@media print{button{display:none}}</style>
@@ -135,8 +135,8 @@ export function checkout(dialog,why,refresh){
  ${managing?`<div class="activeMark">${I('check',20)} ${proof?.cancelled?'Cancelled · Pro until expiry':ending?'Expiring soon':'Active'}</div>
  <h2 tabindex="-1">${justApproved?'Payment approved':'Your Pro membership'}</h2><p>Pro ends on ${expires}. ${proof?.cancelled?'You cancelled on '+datePK(proof.cancelled)+'. Your plan will return to Free.':'Without an approved renewal, your plan returns to Free automatically.'}</p>
  ${proof?`<div class="walletBox"><div class="walletName">${I('wallet',19)} Payment approved</div>
- <div class="totalLine">Reference <b>•••• ${proof.ending}</b></div>
- ${proof.paidOn?`<div class="totalLine">Payment date <b>${bankDate(proof.paidOn)}</b></div>`:''}
+ ${proof.ending?`<div class="totalLine">Reference <b>•••• ${proof.ending}</b></div>`:''}
+ ${proof.paidOn?`<div class="totalLine">Payment date <b>${bankDate(proof.paidOn)}</b></div>`:proof.sentOn?`<div class="totalLine">Date sent <b>${bankDate(proof.sentOn)}</b></div>`:''}
  <div class="totalLine">Approved <b>${datePK(proof.issued)}</b></div>
  <div class="totalLine">Amount paid <b>PKR ${proof.amount}</b></div></div>`:''}
  ${justApproved?`<button type="button" class="primary" data-act="close">Continue to Devfolio ${I('next',17)}</button>`:`<button class="primary" data-step="${sent?2:0}">${sent?'View renewal request':'Renew for PKR 553'} ${I('next',17)}</button>`}
