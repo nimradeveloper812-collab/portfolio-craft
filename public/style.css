@@ -42,11 +42,12 @@ aside{flex:none;flex-direction:row;width:clamp(390px,30vw,445px);border-right:1p
 .fields p{font-size:13px;font-weight:400;color:#64748b;line-height:1.55}
 .chips{flex-wrap:wrap}
 .chips button{font-size:12px;gap:4px;border:1px solid var(--line);padding:7px 9px}
-.chips svg,.bio button svg{width:15px;height:15px}
+.chips svg{width:15px;height:15px}
 .custom input{margin:0}
 .entry{padding:15px 0;border-block:1px solid var(--line)}
-.bio{position:relative}
-.bio button{position:absolute;top:-5px;right:0;padding:4px;color:var(--purple);font-size:12px;gap:5px}
+.bio{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px}
+#bioCount{font-size:12px;color:#625c77;font-variant-numeric:tabular-nums}
+#bioText{grid-column:1/-1;margin:0;width:100%;min-height:140px;line-height:1.55;resize:vertical}
 .heading{width:100%;justify-content:start;padding:0;gap:11px;font-size:15px;font-weight:650;height:57px}
 .heading:hover{background:white;color:var(--purple)}
 .heading svg:last-child,form .heading button{margin-left:auto}

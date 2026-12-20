@@ -359,6 +359,28 @@ function begin(i){
  selector.onchange=personalize
  fitMiniatures(dialog)
 }
+const bioLimit=150
+const bioWords=value=>value.match(/\S+/gu)||[]
+function limitedBio(value){
+ const overflow=Array.from(value.matchAll(/\S+/gu))[bioLimit]
+ return overflow?value.slice(0,overflow.index).trimEnd():value
+}
+function bioCount(value){
+ return bioWords(value).length+' / '+bioLimit+' words'
+}
+function editBio(el){
+ const value=el.value,previous=p.bio||''
+ const count=bioWords(value).length
+ if(count>bioLimit&&count>bioWords(previous).length){
+ // Never drop existing text after the cursor to fit a new word.
+ const atEnd=el.selectionStart===value.length&&bioWords(previous).length<bioLimit
+ const cursor=el.selectionStart-Math.max(0,value.length-previous.length)
+ el.value=atEnd?limitedBio(value):previous
+ if(!atEnd)el.setSelectionRange(Math.max(0,cursor),Math.max(0,cursor))
+ toast('About me is limited to '+bioLimit+' words.')
+ }
+ $('#bioCount').textContent=bioCount(el.value)
+}
 function writeBio(){
  const list=skills().slice(0,4)
  const tools=new Intl.ListFormat('en').format(list)
@@ -366,7 +388,7 @@ function writeBio(){
  const intro=p.role.trim()?('I’m '+(/^[aeiou]/i.test(p.role)?'an ':'a ')+p.role.trim().replace(/\b[A-Z][a-z]+/g,w=>w.toLowerCase())+(p.location?.trim()?' based in '+p.location.trim():'')+'. '):''
  const focus=degree?'My background is in '+degree+(p.school?.trim()?' at '+p.school.trim():'')+'. ':''
  const project=p.projects.find(x=>x.title?.trim())
- return (intro+focus+(list.length?'My skills include '+tools+'. ':'')+(project?'My work includes '+project.title.trim()+'.':'')).trim()
+ return limitedBio((intro+focus+(list.length?'My skills include '+tools+'. ':'')+(project?'My work includes '+project.title.trim()+'.':'')).trim())
 }
 function createProfile({name,role,email,degree,school,linkedin}){
  if(!name.trim()||!role.trim())throw Error('Add your name and professional title.')
@@ -393,7 +415,7 @@ function save(){
  return pending
 }
 function update(render=true,immediate=false){
- if(p.autoBio)p.bio=writeBio()
+ if(p.autoBio&&bioWords(p.bio||'').length<=bioLimit)p.bio=writeBio()
  hasDraft=true;dirty=true;revision++;clearTimeout(timer)
  if(immediate)save()
  else timer=setTimeout(save,450)
@@ -510,7 +532,7 @@ function fields(s){
  if(!active()&&proSteps[s])return proOnly(proSteps[s])
  if(s==='Media')return mediaFields()
  if(s==='Profile')return photo('photo')+field('name','Full name','Your name')+field('role','Professional title','Choose or type a role').replace('<input','<input list="roles"')+roleList()+
- `<div class="bio">${field('bio','About me','Write a few lines or generate a bio.',true)}${btn('bio','spark','Generate bio')}</div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+
+ `<div class="bio"><label for="bioText">About me</label><span id="bioCount">${bioCount(p.bio||'')}</span><textarea id="bioText" data-field="bio" rows="6" aria-describedby="bioCount" placeholder="Introduce yourself, your skills and the work you enjoy.">${esc(p.bio)}</textarea></div>`+field('location','Location','City, country')+toggle('available','Show availability')+field('availability','Availability message','Available for work')+
  '<h4>Career preferences</h4><p>Optional details for recruiters. Leave blank to hide.</p>'+
  field('focus','Looking for','Frontend internship')+field('workMode','Work preference','Remote or hybrid')+field('startDate','Available from','Immediately or a date')+(['Form','Petal','Lens','Poster','Flux','Horizon','Pocket','Vista'].includes(p.layout)?'<h4>Cover photo</h4>'+photo('cover'):'')
  if(s==='Skills'){
@@ -668,10 +690,6 @@ async function act(action){
  break
  case 'jump':dialog.close();await act('open:'+k);break
  case 'download':if(dialog.open&&dialog.querySelector('.checkRows'))dialog.close();await download();break
- case 'bio':{
- record()
- p.autoBio=true
- update();break}
  case 'skill':case 'custom':{
  const value=a==='custom'?$('#custom').value.trim():decodeURIComponent(k)
  if(!value)break
@@ -797,10 +815,15 @@ async function start(){
  return
  }
   const el=e.target,key=el.dataset.field;if(!key)return
+  if(key==='bio'){
+   if(e.isComposing)return
+   editBio(el)
+   if(el.value===p.bio)return
+  }
   if(!el.dataset.edited||el.type==='checkbox')record()
   if(key==='bio')p.autoBio=false
   el.dataset.edited='yes';set(key,el.type==='checkbox'?el.checked:el.value);update(false)
-  if(p.autoBio&&key!=='bio'&&$('[data-field=bio]'))$('[data-field=bio]').value=p.bio
+  if(p.autoBio&&$('#bioText')){$('#bioText').value=p.bio;$('#bioCount').textContent=bioCount(p.bio)}
  })
  document.addEventListener('focusout',e=>{if(e.target.dataset)delete e.target.dataset.edited})
  window.addEventListener('pagehide',()=>{if(dirty)save().catch(()=>{})})
