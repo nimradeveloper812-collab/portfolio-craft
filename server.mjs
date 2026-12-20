@@ -15,7 +15,7 @@ const guidePolicy=JSON.parse(readFileSync('vercel.json','utf8')).headers.find(ru
 
 http.createServer(async(req,res)=>{
  const send=(body,status=200,type='text/plain; charset=utf-8')=>{
-  const guide=['/student-portfolio-guide.html','/free-portfolio-templates.html'].includes(req.url.split('?')[0])
+  const guide=['/student-portfolio-guide.html','/free-portfolio-templates.html','/portfolio-about-me-examples.html','/publish-html-portfolio.html'].includes(req.url.split('?')[0])
   res.writeHead(status,{...headers,...(guide?{'Content-Security-Policy':guidePolicy}:{}),'Content-Type':type})
   res.end(body)
  }

@@ -5,6 +5,7 @@
 .adChoice button{margin:4px;padding:11px 17px;min-width:120px;background:white;border:1px solid #cbc5e7;color:#473098;font:600 15px DM,system-ui;border-radius:9px;cursor:pointer}
 .adChoice button:hover{border-color:currentColor}
 .adLabel{font:500 12px DM,system-ui;color:#626174;margin-bottom:14px}
-.adSpace{min-height:135px}
+.adSpace{min-height:280px;padding-block:18px;border-block:1px solid #ecebf2}
+@media print{.sponsor,.privacyLinks{display:none!important}}
 .privacyLinks{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap;font-size:14px;padding:24px 0 36px}
 .privacyLinks button{color:#5130c8;border:none;background:none;font:inherit;text-decoration:underline;cursor:pointer}

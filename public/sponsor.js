@@ -6,10 +6,11 @@ const settings=document.querySelector('.privacyLinks button')
 function preference(){
  try{
  const record=JSON.parse(localStorage.getItem(key))
- if(record?.until>Date.now())return record.value
+ if(record?.until>Date.now()&&['yes','no'].includes(record.value))return record.value
  }catch{}
 }
 function loadUnit(){
+ if(space.querySelector('ins'))return
  const client='ca-pub-4933513982054789'
  const unit=document.createElement('ins')
  unit.className='adsbygoogle'
@@ -39,7 +40,7 @@ function display(value){
  if(value==='yes')loadUnit()
 }
 async function setup(){
- if(location.hostname!=='devfolio-craft.nimradev.site'||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
+ if(window.self!==window.top||location.hostname!=='devfolio-craft.nimradev.site'||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
  const response=await fetch('/api/ad-region',{cache:'no-store'})
  if(!response.ok||(await response.json()).allowed!==true)return
  settings.hidden=false

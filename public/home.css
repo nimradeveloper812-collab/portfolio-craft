@@ -237,3 +237,11 @@ header .brand{cursor:pointer}
 @media(max-width:365px){.quickStart input::placeholder{font-size:11px}.entryActions span{display:none}}
 #home .perks a{text-decoration:underline;text-underline-offset:3px;color:#5031c4}
 @media(max-width:460px){#home .catalogHead h2{font-size:clamp(18px,5vw,23px)}}
+
+#home .featureSummary{max-width:740px;margin:-20px auto 32px;line-height:1.6}
+.guideLibrary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;text-align:left}
+.guideLibrary a{display:block;min-width:0;overflow-wrap:anywhere;padding:clamp(20px,3vw,32px);border:1px solid #e1dfea;border-radius:18px;background:linear-gradient(120deg,#f8f7ff,#fff);transition:border-color .2s}
+.guideLibrary a:hover{border-color:#8973ee}
+.guideLibrary span{display:flex;justify-content:space-between;color:#5836cd;font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+.guideLibrary h3{font-size:clamp(20px,2vw,24px);margin:16px 0 8px;letter-spacing:-.03em}
+@media(max-width:700px){.guideLibrary{grid-template-columns:1fr}}

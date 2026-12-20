@@ -1,4 +1,4 @@
-@font-face{font-family:DM;src:url(/dm.woff2);font-weight:100 1000}
+@font-face{font-family:DM;src:url(/dm.woff2);font-weight:100 1000;font-display:swap}
 *{box-sizing:border-box}
 :root{font:14px DM,Arial,sans-serif;color:#181721;--line:#e5e4eb;--purple:#613deb;--muted:#686674;--pale:#f1edff}
 body,h1,h2,h3,h4,p{margin:0}

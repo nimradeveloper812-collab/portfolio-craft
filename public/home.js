@@ -68,7 +68,7 @@ const faq=[
  ['Can I get a receipt or request a refund?', 'For new payments, open Manage Pro after activation to download your receipt. Contact support with your order number for a refund request. We review each request individually.'],
  ['How do I cancel Pro?', 'Open Manage Pro in the browser you used for payment, select Cancel subscription and confirm. You keep Pro until the date shown. Renewals are manual and there are no automatic charges.'],
  ['What happens when Pro expires?', 'Existing downloads still work. Your draft stays in the same browser. Switch to a free template for a basic export or renew for all Pro features. Contact support if you change devices.'],
- ['Can I use a custom domain?', 'Yes. Enter your public URL in Settings, download your website and rename it index.html. Upload it to a static host and connect your domain there. Devfolio does not register domains or host your files.'],
+ ['Can I use a custom domain?', 'Yes. Download your website, rename it index.html and upload it to a static host. Connect your domain there. With Pro you can also set a canonical URL in Settings before export. Hosting and domain registration are separate.'],
  ['How do I create a PDF résumé?', 'With Pro, open Links or Settings, choose Print / Save PDF and select Save as PDF in your print dialog.'],
  ['Do I need coding experience?', 'No. Enter your details, choose your skills and add your projects. Devfolio builds the page as you type.'],
  ['What if I don’t have work experience?', 'Use a semester project, a class assignment or a personal experiment. Describe the problem, your contribution and the tools you used. Empty sections stay hidden.'],
@@ -122,17 +122,25 @@ export function home({brand,hasDraft,render,begin}){
  <div class="noResults" hidden><p></p><button data-group="0" class="outline">Show all templates</button></div>
  </div></section>
  ${pricing()}
- <section class="wrap info" id="features"><h2>More than a project list</h2>
- <div class="guide">${[['media','Photo gallery','Show your process with sketches, photos and screenshots.'],['content','Personal blog','Write articles and share how you solved a problem.'],['calendar','Book a call','Invite visitors to schedule time through your calendar link.'],['download','PDF résumé','Create a clean CV from the same details as your website.'],['globe','Languages & domains','Choose English, Urdu, Arabic or German headings and set your public URL.'],['chart','Optional analytics','Connect your own GoatCounter account for visitor-approved page counts.']].map(([icon,title,copy])=>`<div>${I(icon,24)}<h3>${title}</h3><p>${copy}</p></div>`).join('')}</div></section>
+ <section class="wrap info" id="features"><h2>What you can add to your portfolio</h2><p class="featureSummary">All five free templates include project case studies, a CV attachment and contact links. Pro adds the gallery, blog, booking, PDF creation, public URL settings and analytics.</p>
+ <div class="guide">${[['media','Photo gallery','Show your process with sketches, photos and screenshots.'],['content','Personal blog','Write articles and share how you solved a problem.'],['calendar','Book a call','Invite visitors to schedule time through your calendar link.'],['download','PDF résumé','Create a clean CV from the same details as your website.'],['globe','Portfolio languages','Choose English, Urdu, Arabic or German section headings on both plans.'],['chart','Optional analytics','Connect your own GoatCounter account for visitor-approved page counts.']].map(([icon,title,copy])=>`<div>${I(icon,24)}<h3>${title}</h3><p>${copy}</p></div>`).join('')}</div></section>
  <section id="how" class="wrap info">
  <h2>Build your portfolio in three steps</h2>
  <div class="guide">
  ${[['grid','Choose a template','Preview each design on a phone or desktop. Pick the layout that fits your work.'],['profile','Add your details','Describe your experience, services and achievements. Add work samples and a CV.'],['download','Share your website','Download one HTML file with your photos and CV included. Share it directly or upload it to a web host.']].map(([icon,title,desc],i)=>`<div>${I(icon,24)}<h3>${i+1}. ${title}</h3><p>${desc}</p></div>`).join('')}
- </div><p><a href="/student-portfolio-guide.html">Student portfolio guide →</a></p>
- <p><a href="/portfolio-project-examples.html">Write a project description with examples →</a></p>${cta(create)}
+ </div>${cta(create)}
  </section>
+ <section class="wrap info" id="guides"><h2>Portfolio guides for students</h2>
+ <div class="guideLibrary">
+ ${[
+ ['student-portfolio-guide','First portfolio','Build a portfolio without work experience','See how to turn a class assignment into evidence of your skills.'],
+ ['portfolio-about-me-examples','About me','Write a short portfolio bio','Compare four examples for developers, analysts, designers and testers.'],
+ ['portfolio-project-examples','Project worksheet','Describe a project in three sentences','Write about the problem, your contribution and how you checked the result.'],
+ ['publish-html-portfolio','Publishing','Turn your HTML file into a public link','Prepare your upload folder, test the live site and update it later.']
+ ].map(([path,label,title,description])=>`<a href="/${path}.html"><span>${label}${I('arrow',17)}</span><h3>${title}</h3><p>${description}</p></a>`).join('')}
+ </div></section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
- <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><a href="/privacy.html">Privacy</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
+ <div class="wrap end"><a class="brand" href="#top">${brand}</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a><a href="#guides">Guides</a><a href="/privacy.html">Privacy</a><button data-act="restore">${I('upload',15)} Restore backup</button><a href="mailto:nimra.developer.8122005@gmail.com">Support ${I('arrow',14)}</a><a href="#top" aria-label="Back to top">${I('up',17)}</a></div>`
  catalogObserver=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
  if(!isIntersecting||!target.isConnected)continue
@@ -153,7 +161,7 @@ export function home({brand,hasDraft,render,begin}){
  let current,nearest=-Infinity
  for(const [link,section] of sections){
  const top=section.getBoundingClientRect().top
- if(top<=115&&top>nearest){current=link;nearest=top}
+ if(top<=115&&section.getBoundingClientRect().bottom>115&&top>nearest){current=link;nearest=top}
  }
  if(current===selected)return
  selected?.removeAttribute('aria-current')

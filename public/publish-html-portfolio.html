@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to Publish Your HTML Portfolio Online | Devfolio</title>
+<meta name="description" content="Publish a downloaded portfolio.html file on a static host. Learn what to upload, what to keep private, how to fix a 404 and how to update the same portfolio link.">
+<link rel="canonical" href="https://devfolio-craft.nimradev.site/publish-html-portfolio.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<style>@font-face{font-family:DM;src:url(/dm.woff2);font-display:swap}</style>
+<link rel="stylesheet" href="/sponsor.css">
+<script>document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('script');s.src='/sponsor.js';document.head.append(s)})</script>
+<link rel="stylesheet" href="/resources.css">
+<meta property="og:site_name" content="Devfolio">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Publish Your HTML Portfolio Online | Devfolio">
+<meta property="og:description" content="Publish a downloaded portfolio.html file on a static host. Learn what to upload, what to keep private, how to fix a 404 and how to update the same portfolio link.">
+<meta property="og:url" content="https://devfolio-craft.nimradev.site/publish-html-portfolio.html">
+<meta property="og:image" content="https://devfolio-craft.nimradev.site/template-developer.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Devfolio","item":"https://devfolio-craft.nimradev.site/"},{"@type":"ListItem","position":2,"name":"Publishing guide","item":"https://devfolio-craft.nimradev.site/publish-html-portfolio.html"}]}</script>
+</head>
+<body class="reading">
+<nav class="bar"><a href="/"><img src="/favicon.svg" alt="" width="32" height="32">Devfolio</a><a href="/#templates">Templates</a></nav>
+<main>
+<div class="crumbs"><a href="/">Devfolio</a><span aria-hidden="true">/</span><span aria-current="page">Publishing guide</span></div>
+<header><small>Step by step</small><h1>How to turn your portfolio download into a public link</h1><p>Your download is a complete web page. To share it on a CV or job application, put a copy on a web host and share its public HTTPS address.</p></header>
+<h2>1. Check the download before sharing</h2>
+<p>Choose Download in Devfolio. Open <code>portfolio.html</code> in your browser and check the name, project titles and contact details. A <code>file:///</code> address refers to a copy on your device. Someone reading your CV on a different computer cannot use that address.</p>
+<p>Try every public link. A project might work for you because you are signed in to a private repository. Open the same link in a private window to see what a recruiter can access.</p>
+<h2>2. Separate your website from your draft</h2>
+<p>In the editor, use Settings and Save backup to keep an editable copy. Create a new folder named <code>portfolio</code>. Copy the downloaded HTML into it and rename the copy <code>index.html</code>. Make sure your file manager shows file extensions so the name doesn't become <code>index.html.html</code>.</p>
+<div class="revision"><div><strong>Public folder</strong><p><code>portfolio/index.html</code></p><p>Devfolio embeds your uploaded images and attached CV in this file. Anyone who can view the page can access that content.</p></div>
+<div><strong>Keep private</strong><p>Your JSON backup, original CV, payment details and working files belong outside the upload folder. A backup can include unpublished work.</p></div></div>
+<p>Check the CV for a home address, ID numbers and personal references. Replace it in Links and download a fresh copy if it contains information you want to keep private.</p>
+<div class="sponsor" data-nosnippet hidden>
+<div class="adChoice">
+<strong>Advertising preferences</strong>
+<p>Allow Google AdSense and its partners to use cookies, your IP address and browser information to personalize and measure ads on our guides? You can read everything either way. <a href="/privacy.html">Privacy details</a></p>
+<button type="button" value="no">Decline</button> <button type="button" value="yes">Allow ads</button>
+</div>
+<div class="adSpace" hidden><div class="adLabel">Advertisements</div></div>
+</div>
+
+<h2>3. Upload to a static host</h2>
+<p>Choose a host that serves HTML files. For example, Netlify supports a manual folder upload. Sign in, open the manual deployment area and drag the <code>portfolio</code> folder into the upload area. Follow the host’s <a href="https://docs.netlify.com/deploy/create-deploys/#drag-and-drop" rel="noopener">manual deployment instructions</a> for the current controls. Review the host’s terms and plan before publishing.</p>
+<p>After the host finishes publishing, copy the public URL it assigns. Use the website address that opens your work, rather than an account dashboard or an editor link.</p>
+<h2>4. Test the public link</h2>
+<ul><li>Open the address in a private browser window and on your phone. The page should load without requesting an owner login.</li>
+<li>Check the buttons for your live demos, GitHub and LinkedIn. The Gmail link should open a draft with the correct recipient, though visitors may need to sign in.</li>
+<li>If you get a 404, check that <code>index.html</code> sits at the top of the folder served by your host. Check the spelling and lowercase extension.</li></ul>
+<h2>How do I update the same link?</h2>
+<p>Edit the draft in the original browser or restore your private backup. Download the revised site and replace <code>index.html</code> in the upload folder. Deploy it to the existing site on your host. Check the old public link before sending your next application.</p>
+<div class="tip"><strong>Public links and Google Search</strong><p>A working URL can be shared immediately. Search indexing is a separate process. Give your site a descriptive title and explain your own projects. If you control the hosted website, you can use <a href="https://search.google.com/search-console/about">Google Search Console</a> to inspect its URL.</p></div>
+<div class="privacyLinks"><a href="/privacy.html">Privacy</a><button type="button" hidden>Ad preferences</button></div>
+<nav class="resources" aria-label="More from Devfolio"><strong>Explore Devfolio</strong><a href="/free-portfolio-templates.html">Free templates</a><a href="/student-portfolio-guide.html">Student guide</a><a href="/portfolio-project-examples.html">Project examples</a><a href="/portfolio-about-me-examples.html">Writing guide</a><a href="/privacy.html">Privacy</a><a href="/#templates">Build your portfolio →</a></nav>
+</main></body></html>

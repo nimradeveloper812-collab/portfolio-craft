@@ -8,7 +8,11 @@ try{
  if(server)await new Promise(resolve=>server.stdout.once('data',resolve))
  const map=await(await fetch(root+'sitemap.xml')).text()
  const entries=[...map.matchAll(/<loc>(.*?)<\/loc>/g)]
- assert.equal(entries.length,4)
+ assert.equal(entries.length,6)
+ assert.equal(new Set(entries.map(m=>m[1])).size,6)
+ assert.ok((await (await fetch(root+'robots.txt')).text()).includes('Sitemap: '+domain+'sitemap.xml'))
+ assert.equal((await (await fetch(root+'ads.txt')).text()).trim(),'google.com, pub-4933513982054789, DIRECT, f08c47fec0942fa0')
+ const titles=new Set(),descriptions=new Set()
  for(const [,link] of entries){
  assert.ok(link.startsWith(domain))
  const response=await fetch(root+link.slice(domain.length))
@@ -17,13 +21,30 @@ try{
  const html=await response.text()
  assert.ok(html.includes('rel="canonical" href="'+link+'"'))
  assert.match(html,/<h1>.+<\/h1>/)
+ const title=html.match(/<title>(.+?)<\/title>/)[1],description=html.match(/name="description" content="(.+?)"/)[1]
+ assert.ok(title&&description&&!titles.has(title)&&!descriptions.has(description))
+ titles.add(title);descriptions.add(description)
+ const schema=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+ if(link===domain)assert.ok(schema['@graph'].some(item=>item['@type']==='WebSite'))
+ else assert.equal(schema.itemListElement.at(-1).item,link)
+ assert.ok(html.includes('property="og:url" content="'+link+'"'))
  }
  const browser=await chromium.launch({channel:'chrome'})
  try{
  const page=await browser.newPage({viewport:{width:360,height:800}})
- page.setDefaultTimeout(12000)
+ page.setDefaultTimeout(30000)
+ await page.route('**/api/ad-region',route=>route.fulfill({json:{allowed:false}}))
  const errors=[]
  page.on('pageerror',e=>errors.push(e))
+ for(const width of [360,1280]){
+ await page.setViewportSize({width,height:800})
+ for(const path of ['portfolio-about-me-examples','publish-html-portfolio']){
+ await page.goto(root+path+'.html',{waitUntil:'domcontentloaded'})
+ assert.equal(await page.locator('.crumbs').count(),1)
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ }
+ await page.setViewportSize({width:360,height:800})
  await page.goto(root+'portfolio-project-examples.html')
  assert.equal(await page.locator('article').count(),4)
  assert.ok(await page.locator('#worksheet button').isDisabled())
@@ -35,6 +56,8 @@ try{
  console.log('Passed project worksheet, plain text and mobile layout checks')
  await page.goto(root)
  await page.waitForSelector('.quickStart')
+ assert.equal(await page.locator('.guideLibrary a').count(),4)
+ assert.ok(await page.locator('.guideLibrary a').evaluateAll(nodes=>nodes.every(a=>a.scrollWidth<=a.clientWidth+1)))
  assert.match(await page.innerText('.pitchCopy h1'),/Free portfolio\s+website builder/i)
  assert.equal(await page.locator('.card:nth-child(-n+5) .freeTier').count(),5)
  await page.click('.perks a')

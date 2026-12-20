@@ -5,3 +5,27 @@ main .resources a{color:#5333bd;text-underline-offset:4px}
 main .resources a:last-child{background:#5636c9;color:white;padding:10px 16px;border-radius:10px;text-decoration:none}
 main .resources a:hover{text-decoration:underline}
 @media(max-width:600px){main .resources{align-items:start;flex-direction:column}}
+
+body.reading{margin:0;background:linear-gradient(#f4f2ff,white 460px) no-repeat;color:#393951;font:18px/1.68 DM,system-ui;overflow-wrap:anywhere}
+.reading .bar,.reading main{width:min(88%,760px);margin:auto}
+.reading .bar,.reading .bar a{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:15px;text-decoration:none}
+.reading .bar{padding:26px 0 40px}
+.reading .bar a:first-child{font-size:22px;font-weight:800;color:#1c1932;letter-spacing:-.04em}
+.reading a{color:#5635c7;text-underline-offset:4px;font-weight:600}
+.reading h1,.reading h2,.reading h3{line-height:1.14;color:#19162b;letter-spacing:-.04em}
+.reading h1{font-size:clamp(36px,6vw,60px);margin:12px 0 22px}
+.reading h2{font-size:clamp(26px,4vw,34px);margin:46px 0 16px}
+.reading h3{margin:32px 0 14px;font-size:22px}
+.reading header p{font-size:1.12em}
+.reading header small{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:#5938cb}
+.reading blockquote,.reading .tip{margin:18px 0 25px;border-radius:0 16px 16px 0;background:#f5f4ff;border-inline-start:4px solid #7855e0;padding:22px}
+.reading .revision{display:grid;gap:15px;grid-template-columns:1fr 1fr;font-size:16px}
+.reading .revision div{padding:22px;border-radius:16px;border:1px solid #dfdcec;background:white}
+.reading .revision div:last-child{background:#f1faf7;border-color:#c4e8dc}
+.reading .revision p:last-child,.reading .tip p{margin-bottom:0}
+.reading li+li{margin-top:12px}
+.reading code{background:#2e25610d;border-radius:4px;padding:1px 5px}
+.reading main{padding-bottom:40px}
+main .crumbs{font:500 14px/1.5 DM,system-ui;margin:10px 0 24px;color:#615d76;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+main .crumbs a{font:inherit;text-decoration:underline;text-underline-offset:3px;color:#5232bf}
+@media(max-width:590px){.reading .revision{grid-template-columns:1fr}body.reading{font-size:16px}}

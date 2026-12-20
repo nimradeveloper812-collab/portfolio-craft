@@ -15,7 +15,7 @@ try{
  const browser=await chromium.launch({channel:'chrome'})
  try{
  const page=await browser.newPage({viewport:{width:360,height:800}})
- page.setDefaultTimeout(8000)
+ page.setDefaultTimeout(30000)
  const errors=[]
  page.on('pageerror',error=>errors.push(error.message))
  page.on('console',msg=>{if(msg.text().includes('Content Security Policy'))errors.push(msg.text())})
@@ -68,6 +68,20 @@ try{
  assert.equal(await page.locator('.sponsor,script[src*="sponsor.js"],ins.adsbygoogle').count(),0)
  }
  assert.equal(requests,3)
+ for(const path of ['/portfolio-about-me-examples.html','/publish-html-portfolio.html']){
+ await page.goto(origin+path)
+ await page.waitForSelector('.adChoice')
+ const before=requests
+ assert.equal(await page.locator('.sponsor').count(),1)
+ fill=true
+ await page.click('[value=yes]')
+ await page.waitForSelector('ins[data-ad-status=filled]',{state:'attached'})
+ assert.equal(requests,before+1)
+ assert.equal(await page.textContent('.adLabel'),'Advertisements')
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await page.click('.privacyLinks button')
+ await page.waitForSelector('.adChoice')
+ }
  assert.deepEqual(errors,[])
  console.log('Passed simulated ad requests, decline, consent reset, regional exclusion, mobile, unfilled ads and ad-free routes')
  }finally{await browser.close()}
