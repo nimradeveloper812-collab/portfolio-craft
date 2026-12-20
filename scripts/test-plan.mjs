@@ -52,7 +52,7 @@ export async function checkPlan(page){
  await page.click('[data-step="1"]')
  await page.fill('[name=sender]','Local Tester')
  await page.selectOption('[name=method]','Raast')
- await page.fill('[name=reference]','LOCAL12345')
+ assert.equal(await page.locator('[name=reference]').count(),0)
  await page.click('#receiptForm .primary')
  await page.waitForSelector('#checkStatus')
  const approval=await page.request.post(root+'/api/orders',{headers:{Authorization:'Bearer '+password},data:{

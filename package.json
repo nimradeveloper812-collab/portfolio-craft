@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "admin": "node -e \"console.log('https://portfolio-craft-alpha.vercel.app/#review=')\"",
+    "admin": "node -e \"console.log('https://devfolio-craft.nimradev.site/#review=')\"",
     "test:billing": "node scripts/test-billing.mjs",
     "test": "node test.mjs"
   },

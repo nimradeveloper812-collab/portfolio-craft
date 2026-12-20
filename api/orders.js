@@ -3,6 +3,12 @@ import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,de
 import {amount} from '../public/price.js'
 import {billingBrowser} from '../lib/browser.js'
 
+function validDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false
+ const ms=Date.parse(value+'T00:00:00Z')
+ return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value&&ms<=Date.now()+18000000
+}
+
 export default async function orders(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('Content-Type','application/json')
@@ -13,7 +19,7 @@ export default async function orders(req,res){
  if(raw===undefined){raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2000)return reply(413,{})}}
  const data=typeof raw==='string'?JSON.parse(raw):raw
  if(!data||JSON.stringify(data).length>2000)return reply(400,{})
- const {action,id,reference,method,sender,credit}=data
+ const {action,id,method='Not specified',sender,credit,sentOn}=data
  const secret=req.headers.authorization?.replace(/^Bearer /,'')||''
  const issue=setupIssue()
  if(action==='ready'&&(!issue||issue==='owner_setup')){
@@ -39,23 +45,22 @@ export default async function orders(req,res){
  if(action==='approve'&&(data.confirmed!==true||typeof credit!=='string'||!/^[-A-Z0-9]{5,48}$/.test(credit)))return reply(400,{})
  const paidOn=data.paidOn
  if(action==='approve'){
- if(typeof paidOn!=='string')return reply(400,{})
- const day=Date.parse(paidOn+'T00:00:00Z')
- if(!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)||!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==paidOn||day>Date.now()+18000000)return reply(400,{})
+ if(!validDate(paidOn))return reply(400,{})
  }
  await decide(id,credit,action==='reject',paidOn)
  }
  }
  const now=Date.now()
- const orders=await sql`select id,submitted,sender,method,reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,
+ const limit=Number.isInteger(data.limit)?Math.min(5000,Math.max(200,data.limit)):200
+ const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,
  case when push_state='sending' and push_time<${now-60000} then 'unknown' else push_state end as push_state,push_time,
  case when status!='approved' then null
  when exists(select 1 from billing_orders newer where newer.customer=o.customer and newer.expiry>o.expiry and newer.status='approved') then 'renewed'
  when expiry<=${now} then 'expired'
  when expiry<=${now+3*86400000} then 'expiring'
  else 'active' end as plan
- from billing_orders o left join billing_terms t on t.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
- order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0)) desc limit 200`
+ from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
+ order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0)) desc, id desc limit ${limit}`
  const env=process.env
  return reply(200,{orders,alerts:{
  email:Boolean(env.RESEND_API_KEY&&env.BILLING_FROM),
@@ -73,7 +78,10 @@ export default async function orders(req,res){
  return term?reply(200,term):reply(404,{})
  }
  if(action==='submit'){
- if(data.amount!==amount||typeof sender!=='string'||!/^[-\p{L}\p{M} .’']{2,65}$/u.test(sender)||!['JazzCash','Easypaisa','SadaPay','NayaPay','Raast','Other bank'].includes(method)||typeof reference!=='string'||!/^[A-Z0-9][A-Z0-9-]{4,47}$/.test(reference))return reply(400,{})
+ if(data.amount!==amount||typeof sender!=='string'||!/^[-\p{L}\p{M}\p{N} .’'&()]{2,100}$/u.test(sender.trim())||!/[\p{L}]/u.test(sender)||
+ !['Not specified','JazzCash','Easypaisa','SadaPay','NayaPay','Raast','Other bank'].includes(method)||
+ (sentOn!==undefined&&!validDate(sentOn)))return reply(400,{})
+ data.sender=sender.trim()
  if(!browser)return reply(403,{error:'browser_required'})
  await submit(sql,data,customer,req.headers['x-real-ip']||req.socket.remoteAddress,amount,browser)
  }else if(action!=='status')return reply(400,{})

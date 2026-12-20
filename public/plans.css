@@ -190,3 +190,97 @@ dialog.checkout{padding:0;width:min(920px,95vw);max-width:none;max-height:94dvh;
 .pushResult button.outline{margin:0;padding:8px 10px;background:white;font-size:12px}
 .actionResult:not(:empty){border-radius:10px;background:#efebff;color:#40228e;font-size:14px;padding:12px;margin:10px 0}
 @media(max-width:520px){.pushResult{flex-wrap:wrap}.mobileAlerts .deviceState{margin-left:0}}
+
+/* Payment ledger */
+dialog.checkout.adminReview{width:100%!important;max-width:none;height:100dvh;max-height:100dvh;inset:0;margin:0;border:0;border-radius:0;background:#f6f7fb;overflow:auto}
+.adminReview [hidden]{display:none!important}
+.adminReview .payTop{background:#fff;padding:14px clamp(16px,3vw,52px)}
+.adminReview .billClose{font-size:14px;color:#423d58;padding:9px 14px;border:1px solid #e4e2ee}
+.adminReview .reviewBody{background:transparent;max-width:1780px;margin:auto;padding:clamp(16px,3vw,52px)}
+.adminReview .ownerLogin{max-width:420px;margin:12vh auto 0;padding:clamp(20px,3vw,34px);box-shadow:0 12px 44px #2320410a}
+.adminReview .ownerLogin:not([hidden])+.reviewError{max-width:420px;margin:10px auto}
+.adminReview .reviewError:not(:empty){background:#fff5ee;border-radius:10px;padding:12px;margin:0 0 12px}
+.adminReview .reviewHead{flex-wrap:wrap;margin-bottom:20px}
+.adminReview .reviewHead h2{font-size:clamp(27px,3vw,36px);letter-spacing:-.055em}
+.ownerTools,.ledgerTools,.ledgerFoot,.verifyCredit{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ownerTools button,.ledgerTools button{white-space:nowrap}
+.adminReview .ownerTools .outline{background:white;border-color:#dcdcea}
+.adminReview .ownerTools button[aria-expanded=true]{background:#ebe7ff;color:#5235be}
+#alertOptions{margin:0 0 18px}
+.ledger{border:1px solid #e2e3ed;border-radius:18px;background:white;overflow:hidden;box-shadow:0 4px 22px #26214c04}
+.ledgerTools,.ledgerFoot{justify-content:space-between;padding:16px 20px}
+.ledgerFoot{border-top:1px solid #ebeaf1;color:#625e77;font-size:13px}
+.ledger .reviewFilters{margin:0;gap:4px}
+.ledger .reviewFilters .outline{height:36px;min-height:36px;padding:7px 12px;font-weight:550}
+.ledger .reviewFilters .outline[aria-pressed=true]{background:#eeeaff;color:#512cce;font-weight:700}
+.reviewFilters select{font:550 13px DM,Arial;color:#55516b;background:#fff;border:1px solid #e0dfea;border-radius:8px;padding:8px;max-width:126px}
+.adminReview .ledger input.transferSearch{background:#fafafe;width:min(100%,288px);margin:0;padding:11px 14px;font-size:14px}
+.ledger .actionResult:not(:empty){margin:0 18px 12px}
+.tableScroll{overflow:auto;max-height:calc(100dvh - 310px);min-height:145px}
+.paymentsTable{width:100%;border-collapse:separate;border-spacing:0;text-align:left;color:#202038;font-size:14px}
+.paymentsTable th{position:sticky;top:0;z-index:1;background:#f6f7fb;color:#615d76;font-size:12px;font-weight:650;border-block:1px solid #ebebf1;white-space:nowrap}
+.paymentsTable :is(th,td){padding:14px clamp(8px,1vw,18px)}
+.paymentsTable :is(th,td):first-child{padding-left:20px}
+.paymentsTable tr[data-order] td{border-bottom:1px solid #efeff5;vertical-align:middle;white-space:nowrap}
+.paymentsTable td small{display:block;font-size:12px;margin-top:5px;color:#716d83}
+.paymentsTable td.payer{min-width:160px;max-width:270px;white-space:normal!important;overflow-wrap:anywhere}
+.payer>span{display:block;font-weight:700;font-size:15px}
+.paymentsTable tbody tr[data-order]:hover,.paymentsTable tr.linkedOrder{background:#faf9ff}
+.paymentsTable tr.linkedOrder td:first-child{box-shadow:inset 3px 0 #7052e7}
+.paymentsTable .emptyTransfers{padding:48px 18px;border:0;color:#68667c}
+.paymentsTable .payState{display:inline-block;padding:5px 10px;font-weight:650;font-size:12px;border-radius:30px;color:#58596b;background:#eeeff4}
+.payState.pending,.payState.expiring{background:#fff2d6;color:#815000}
+.payState.active{background:#e1f7ed;color:#0e674d}
+.payState.rejected,.payState.expired{background:#fff0f0;color:#9a3444}
+.paymentsTable .reviewList button{margin:0;font-size:13px;height:auto;min-height:36px;padding:8px 14px}
+.paymentsTable td:last-child button{width:auto}
+.paymentsTable .detailRow td{background:#f8f8fd}
+.paymentsTable .reviewList section{margin:0;padding:16px 20px;display:flex;flex-direction:column;gap:5px}
+.paymentsTable .reviewList .verifyCredit{order:1;margin-top:10px;align-items:flex-end}
+.verifyCredit label{min-width:160px;flex:1 1 210px;max-width:340px}
+.adminReview .verifyCredit input{display:block;width:100%;margin-top:6px;height:42px;background:white}
+.paymentsTable .reviewList .verifyCredit button{height:42px}
+.paymentsTable .pushResult{font-size:12px;background:transparent;padding:0;justify-content:flex-start;margin:0}
+.adminReview .bankReminder{margin:14px 0}
+#receiptForm input[type=date]{display:block;min-width:0;width:100%}
+@media(max-width:1050px){
+ .ledgerTools{align-items:stretch}
+ .adminReview .ledger input.transferSearch{width:100%}
+ .tableScroll{max-height:none}
+ .paymentsTable{font-size:13px}
+}
+@media(max-width:850px){
+ .ledgerTools,.ledgerFoot{padding:14px}
+ .ledgerTools .reviewFilters{display:flex;gap:6px;align-items:center}
+ .ledgerTools .reviewFilters button.outline,.ledgerTools .reviewFilters select{padding:7px 9px;font-size:12px}
+ .paymentsTable,.paymentsTable tbody,.paymentsTable .detailRow,.paymentsTable .detailRow td{display:block;width:100%}
+ .paymentsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .paymentsTable tr[data-order]{padding:15px;border-top:1px solid #e6e4ee;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .paymentsTable tr[data-order] td{padding:0!important;white-space:normal;border:0;min-width:0;max-width:none;overflow-wrap:anywhere}
+ .paymentsTable tr[data-order] td:before{content:attr(data-label);display:block;font-size:11px;color:#65647b;margin-bottom:4px}
+ .paymentsTable .payer{grid-column:1/-1}
+ .paymentsTable tr.linkedOrder{box-shadow:inset 3px 0 #7052e7}
+ .paymentsTable tr.linkedOrder td:first-child{box-shadow:none}
+ .paymentsTable tr[data-order] td:last-child{grid-column:1/-1}
+ .paymentsTable tr[data-order] td:last-child:before{display:none}
+ .paymentsTable tr[data-order] td:last-child button{width:100%}
+ .paymentsTable .detailRow td{padding:10px!important}
+ .paymentsTable .reviewList section{padding:12px}
+ .paymentsTable .verifyCredit label{max-width:none;min-width:0;flex-basis:100%}
+ .adminReview .verifyCredit input,.adminReview .ledger input.transferSearch{font-size:16px}
+ .adminReview .ownerTools{width:100%}
+ .adminReview .ownerTools button{flex:1}
+ .adminReview .pushResult{flex-wrap:wrap}
+ .adminReview .reviewHead{margin-bottom:12px}
+}
+
+@media(max-width:820px){
+ .billSide .checkoutBenefits{display:none}
+ .billSide{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}
+ .billSide .billTotal{grid-column:2;grid-row:1;white-space:nowrap}
+ .billSide .orderNumber{grid-column:1;grid-row:2}
+ .billSide .saveOrder{grid-column:2;grid-row:2;max-width:none;margin:0;padding:6px 0}
+ .billSide .billTerms{grid-row:3}
+ .billSide:has(+.billMain #receiptForm) .billTerms{display:none}
+ .billBody #receiptForm :is(input,select){font-size:16px}
+}

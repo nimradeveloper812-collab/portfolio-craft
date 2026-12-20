@@ -1,2 +1,2 @@
 @echo off
-start "" "https://portfolio-craft-alpha.vercel.app/#review="
+start "" "https://devfolio-craft.nimradev.site/#review="

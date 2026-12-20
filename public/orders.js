@@ -3,7 +3,7 @@ import {icon as I} from './icons.js'
 import {amount} from './price.js'
 export const pkTime=ms=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' PKT'
 export const bankDate=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'})
-const today=()=>new Date(Date.now()+18000000).toISOString().slice(0,10)
+export const today=()=>new Date(Date.now()+18000000).toISOString().slice(0,10)
 const pendingKey='devfolio.pending'
 export function browserSecret(){
  let value=localStorage.getItem('devfolio.buyer')
@@ -22,12 +22,39 @@ export async function request(data,secret=browserSecret()){
  const hint={database_url:'Check TURSO_DATABASE_URL.',database_credentials:'Check the Turso database credentials.',owner_setup:'Set BILLING_ADMIN_PASSWORD to at least 20 characters.'}[setting]
  throw Error(hint?hint+' Save in Vercel Production and redeploy.':'Unable to connect to the billing database. Check the Turso connection.')
  }
- if(!response.ok)throw Error(({400:'Check your name, reference and price. Reload if the price changed.',403:'Check your admin password.',409:'Duplicate order or credit. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.')
+ if(data.action==='submit'&&response.status===409)throw Error('There is already a payment request. Check your status or contact support. Do not pay again.')
+ if(!response.ok)throw Object.assign(Error(({400:'Check the account name and transfer date.',403:'Check your admin password.',409:'Duplicate order or credit. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.'),{status:response.status})
  return response.json()
 }
+const attempted='devfolio.submitting'
+export async function recoverSubmission(id){
+ if(localStorage.getItem(attempted)!==id)return false
+ try{
+ await request({action:'status',id})
+ localStorage.setItem(pendingKey,id)
+ localStorage.removeItem(attempted)
+ return true
+ }catch(err){
+ if(err.status===404)return false
+ throw err
+ }
+}
 export async function submit(data){
- await request({...data,amount,action:'submit'})
+ localStorage.setItem(attempted,data.id)
+ const payload={...data,amount,action:'submit'}
+ try{await request(payload)}
+ catch(err){
+ if(!(err instanceof TypeError||err.name==='TimeoutError'||err.status>=500))throw err
+ // A connection can drop after the transfer was recorded. Recover that same order.
+ try{await request({action:'status',id:data.id})}
+ catch(check){
+ if(check.status===404){
+ try{await request(payload)}catch{throw Error('Could not confirm submission. Retry this order when connected. Do not pay again.')}
+ }else throw Error('Connection interrupted. Check your internet and retry this order. Do not pay again.')
+ }
+ }
  localStorage.setItem(pendingKey,data.id)
+ localStorage.removeItem(attempted)
 }
 let checking=false
 export async function status(refresh){
@@ -66,26 +93,35 @@ export function review(dialog){
  const original=document.title
  dialog.setAttribute('aria-label','Payment review')
  dialog.className='checkout adminReview'
- dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">${I('close',18)}</button></div>
+ dialog.innerHTML=`<div class="payTop"><div class="billBrand">${I('services',24)} Devfolio</div><span>Admin</span><button class="billClose" data-act="close" aria-label="Close and sign out">Sign out</button></div>
  <div class="incoming" hidden><strong role="status" aria-live="polite"></strong><button type="button" class="viewPending">View pending</button><button type="button" aria-label="Dismiss notification" class="dismissNotice">×</button></div>
  <div class="reviewBody">
- <div class="reviewHead"><h2>Payment review</h2><button class="outline refresh" hidden>Refresh</button></div>
- <form><p>Sign in to review transfers and manage payment alerts.</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View transfers</button></form>
- <p role="alert"></p>
+ <form class="ownerLogin"><h2>Payment review</h2><p>Sign in to review transfers and manage Pro access.</p><label>Owner password<input type="password" autocomplete="current-password" required></label><button class="primary">View payments</button></form>
+ <p role="alert" class="reviewError"></p>
  <div class="reviewPanel" hidden>
- <div class="syncStatus"></div>
- <div class="summaryGrid" aria-label="Payment overview"></div>
+ <div class="reviewHead">
+ <div><h2>Payments</h2><div class="syncStatus"></div></div>
+ <div class="ownerTools"><button class="outline refresh" hidden>Refresh</button><button class="outline alertToggle" aria-controls="alertOptions" aria-expanded="false">Notifications</button></div>
+ </div>
+ <div id="alertOptions" hidden>
  <div class="mobileAlerts"></div>
- <div class="alertSettings"><strong>Payment alerts</strong><div class="channels"></div><p class="alertNote" role="status"></p>
- <details><summary>Email &amp; WhatsApp setup</summary>
- <p>For alerts when this page is closed, add the following secrets in <a href="https://vercel.com/nimradeveloper812-collabs-projects/portfolio-craft/settings/environment-variables" target="_blank" rel="noopener">Vercel Production</a> and redeploy.</p>
- <p><b>Email</b> · Create a sending key and verify a sender in <a href="https://resend.com/" target="_blank" rel="noopener">Resend</a>. Set <code>RESEND_API_KEY</code> and <code>BILLING_FROM</code>.</p>
- <p><b>WhatsApp</b> · Set up a separate sender in <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers</a>. Set <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_VERSION</code>, <code>WA_TEMPLATE</code> and <code>WA_LANGUAGE</code>. Use an approved template with two body fields for the order ID and review link.</p>
- </details></div>
- <div class="reviewFilters" role="group" aria-label="Filter transfers"></div>
- <input class="transferSearch" type="search" aria-label="Search transfers" placeholder="Find sender, order ID or transaction reference">
- <div class="actionResult" role="status"></div><div class="reviewList"></div>
- <div class="bankReminder">${I('shield',18)} Verify the credit in Meezan Bank before approving a request.</div>
+ <div class="alertSettings"><div class="channels"></div><p class="alertNote" role="status"></p>
+ </div></div>
+ <div class="ledger">
+ <div class="ledgerTools">
+ <div class="reviewFilters" role="group" aria-label="Filter payments"></div>
+ <input class="transferSearch" type="search" aria-label="Search payments" placeholder="Search name, order or bank reference">
+ </div>
+ <div class="actionResult" role="status"></div>
+ <div class="tableScroll">
+ <table class="paymentsTable" aria-label="Payments and Pro subscriptions">
+ <thead><tr><th scope="col">Account name</th><th scope="col">Amount</th><th scope="col">Date sent</th><th scope="col">Submitted</th><th scope="col">Bank credit</th><th scope="col">Approved</th><th scope="col">Pro ends</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+ <tbody class="reviewList"></tbody>
+ </table>
+ </div>
+ <div class="ledgerFoot"><span class="recordCount"></span><button class="outline loadOlder" hidden>Load older payments</button></div>
+ </div>
+ <p class="bankReminder">${I('shield',18)} Match the name, amount and date with a settled Meezan credit before approval. All times are in Pakistan time.</p>
  </div></div>`
  const find=s=>dialog.querySelector(s)
  const form=find('form'),list=find('.reviewList'),error=find('[role=alert]'),refresh=find('.refresh'),note=find('.alertNote')
@@ -96,7 +132,7 @@ export function review(dialog){
  const status=desktop?'Enabled':permission==='denied'?'Blocked':permission?'Off':'Unavailable'
  const channel=(icon,name,state,on)=>`<div class="channel">${I(icon,18)}<div>${name}<small class="${on?'enabled':''}">${state}</small></div></div>`
  const box=find('.channels')
- box.innerHTML=channel('desktop','Desktop',status,desktop)+channel('mail','Email',alerts.email?'Configured':'Setup needed',alerts.email)+channel('links','WhatsApp',alerts.whatsapp?'Configured':'Setup needed',alerts.whatsapp)
+ box.innerHTML=channel('desktop','Desktop',status,desktop)
  note.textContent=desktop?'Keep this panel open for desktop alerts.':permission==='denied'?'Allow notifications in your browser’s site settings, then refresh.':permission?'Enable notifications to get alerts while this panel is open.':'Open this page in Chrome for desktop alerts.'
  if(/Android/i.test(navigator.userAgent)){box.firstElementChild.remove();note.textContent='Use Android background alerts above.';return}
  if(desktop||permission==='default'){
@@ -119,56 +155,120 @@ export function review(dialog){
  const overdue=row=>row.status==='pending'&&Date.now()-row.submitted>=86400000
  const matches=(row,key)=>(key==='overdue'&&overdue(row))||key==='all'||row.status===key||row.plan===key||(key==='cancelled'&&!!row.cancelled)
  const search=find('.transferSearch')
+ let opened='',limit=200
  const edits=new Map()
+ const more=find('.loadOlder')
+ more.onclick=()=>{limit+=200;run({action:'list'})}
+ const toggle=find('.alertToggle')
+ toggle.onclick=()=>{
+ const options=find('#alertOptions')
+ options.hidden=!options.hidden
+ toggle.setAttribute('aria-expanded',String(!options.hidden))
+ }
  search.oninput=()=>draw()
- function overview(){
- previousOverdue=orders.filter(overdue).length
- const metrics=[['pending','To review'],['overdue','Waiting 24h+'],['expiring','Ending in 3 days'],['cancelled','Cancelled']]
- find('.summaryGrid').replaceChildren(...metrics.map(([key,label])=>{
- const count=orders.filter(o=>matches(o,key)).length
- const item=button(label,()=>{search.value='';filter=key;draw();find('.reviewFilters').scrollIntoView({block:'nearest'})})
- const number=document.createElement('strong')
- number.textContent=count
- item.prepend(number)
- item.classList.toggle('late',key==='overdue'&&count>0)
- item.setAttribute('aria-pressed',String(filter===key&&!search.value))
- return item
- }))
+ const fieldLabels=[...find('.paymentsTable thead').querySelectorAll('th')].map(th=>th.textContent)
+ function cell(tr,text,secondary){
+ const td=tr.insertCell()
+ td.dataset.label=fieldLabels[td.cellIndex]
+ const value=document.createElement('span')
+ value.textContent=text||'—'
+ td.append(value)
+ if(secondary){
+ const small=document.createElement('small')
+ small.textContent=secondary
+ td.append(small)
+ }
+ return td
+ }
+ function timestamp(tr,time){
+ if(!time)return cell(tr)
+ const [day,clock]=pkTime(time).replace(' PKT','').split(', ')
+ return cell(tr,day,clock)
  }
  function draw(){
- overview()
- for(const section of list.querySelectorAll('section[data-order]')){
- const fields=section.querySelectorAll('input')
- if(fields.length)edits.set(section.dataset.order,[fields[0].value,fields[1].value])
- }
+ previousOverdue=orders.filter(overdue).length
  const query=search.value.trim().toLowerCase()
- const results=orders.filter(o=>[o.sender,'DF-'+o.id,o.reference,o.method,o.paid_on].join(' ').toLowerCase().includes(query))
+ const results=orders.filter(o=>[o.sender,'DF-'+o.id,o.method,o.reference,o.credit,o.paid_on,o.sent_on].join(' ').toLowerCase().includes(query))
  const tabs=find('.reviewFilters')
  tabs.replaceChildren()
- for(const key of ['all','pending','overdue','approved','active','expiring','expired','cancelled','renewed','rejected']){
- const count=results.filter(o=>matches(o,key)).length
- const tab=button((key==='all'?'All':key==='expiring'?'Ends in 3 days or less':key[0].toUpperCase()+key.slice(1))+' '+count,()=>{filter=key;draw()})
+ const count=key=>results.filter(o=>matches(o,key)).length
+ const choose=key=>{filter=key;draw()}
+ const main=['all','pending','active','expiring']
+ for(const key of main){
+ const tab=button(({all:'All',pending:'Pending',active:'Active',expiring:'Ending soon'})[key]+' '+count(key),()=>choose(key))
  tab.setAttribute('aria-pressed',String(filter===key))
+ if(key==='expiring')tab.title='Pro ends within 3 days'
  tabs.append(tab)
  }
- list.replaceChildren()
- const visible=results.filter(o=>matches(o,filter))
- if(query&&!visible.length){
- list.innerHTML='<div class="emptyTransfers"><strong>No matching transfers</strong><p>Try another name, reference or status.</p></div>'
- return
+ const extra=document.createElement('select')
+ extra.setAttribute('aria-label','More payment statuses')
+ extra.add(new Option('More','all'))
+ for(const key of ['overdue','approved','expired','cancelled','renewed','rejected']){
+ const caption=key==='overdue'?'Over 24h':key[0].toUpperCase()+key.slice(1)
+ extra.add(new Option(caption+' '+count(key),key,false,filter===key))
  }
- if(!visible.length)list.innerHTML=`<div class="emptyTransfers"><span>${I('wallet',26)}</span><strong>${orders.length?'No '+filter+' transfers':'No transfers yet'}</strong><p>${orders.length?'Select All to view other requests.':'New payment requests will appear here automatically.'}</p></div>`
+ extra.onchange=()=>choose(extra.value)
+ tabs.append(extra)
+ const visible=results.filter(o=>matches(o,filter))
+ find('.recordCount').textContent=visible.length===orders.length?orders.length+(orders.length===1?' payment':' payments'):visible.length+' of '+orders.length+' payments'
+ more.hidden=orders.length<limit||limit>=5000
+ list.replaceChildren()
+ if(!visible.length){
+ const empty=list.insertRow().insertCell()
+ empty.colSpan=fieldLabels.length
+ empty.className='emptyTransfers'
+ empty.textContent=orders.length?'No matches. Try another name or status.':'No payments yet. New requests will appear here.'
+ }
  for(const row of visible){
+ const tr=list.insertRow()
+ tr.dataset.order=row.id
+ if(row.id===id)tr.classList.add('linkedOrder')
+ const sender=cell(tr,row.sender,'DF-'+row.id)
+ sender.className='payer'
+ sender.firstChild.dir='auto'
+ cell(tr,'PKR '+row.amount,row.method==='Not specified'?'':row.method)
+ cell(tr,row.sent_on?bankDate(row.sent_on):'')
+ timestamp(tr,row.submitted)
+ cell(tr,row.paid_on?bankDate(row.paid_on):'')
+ timestamp(tr,row.issued)
+ timestamp(tr,row.expiry)
+ const state=row.status==='approved'?row.plan:row.status
+ const caption=({pending:'Pending',active:'Active',expiring:'Ending soon',expired:'Expired',renewed:'Renewed',rejected:'Rejected'})[state]||row.status
+ const stateCell=cell(tr,caption,row.cancelled?'Cancelled '+pkTime(row.cancelled).split(',')[0]:overdue(row)?'Waiting 24h+':'')
+ stateCell.firstChild.className='payState '+state
+ const action=tr.insertCell()
+ action.dataset.label='Action'
+ const open=opened===row.id
+ const show=button(open?'Close':row.status==='pending'?'Review':'Details',()=>{
+ opened=open?'':row.id
+ draw()
+ const current=list.querySelector('tr[data-order="'+row.id+'"]')
+ current?.querySelector('button').focus({preventScroll:true})
+ if(!open)current?.nextElementSibling?.scrollIntoView({block:'nearest'})
+ })
+ show.setAttribute('aria-expanded',String(open))
+ if(row.status==='pending'&&!open)show.className='primary'
+ action.append(show)
+ if(!open)continue
+ const details=list.insertRow()
+ details.className='detailRow'
+ const detail=details.insertCell()
+ detail.colSpan=fieldLabels.length
  const card=document.createElement('section')
  card.dataset.order=row.id
- if(row.id===id)card.classList.add('linkedOrder')
- const header=document.createElement('h3')
- header.textContent='DF-'+row.id+' · '+row.status.toUpperCase()+' · PKR '+row.amount
- card.append(header)
- if(overdue(row)){header.append(' · Waiting 24h+');header.classList.add('late')}
- const lines=[row.sender+' · '+row.method+' · '+row.reference,'Submitted · '+pkTime(row.submitted)]
- if(alerts.email||alerts.whatsapp)lines.push([alerts.email?'Email '+(row.email?'accepted':'unconfirmed'):'',alerts.whatsapp?'WhatsApp '+(row.whatsapp?'accepted':'unconfirmed'):''].filter(Boolean).join(' · '))
- for(const value of lines){
+ detail.append(card)
+ const title=document.createElement('strong')
+ title.textContent=row.sender+' · PKR '+row.amount+' · DF-'+row.id
+ card.append(title)
+ const notes=[]
+ if(row.reference)notes.push('Previous transfer ID · '+row.reference)
+ if(row.credit)notes.push('Meezan reference · '+row.credit)
+ if(row.cancelled)notes.push('Cancelled by customer · '+pkTime(row.cancelled))
+ if(row.status==='pending'){
+ const similar=orders.some(o=>o.id!==row.id&&o.sender.toLowerCase()===row.sender.toLowerCase()&&o.status!=='rejected'&&o.sent_on===row.sent_on)
+ notes.push(similar?'Another payment has the same name and date. Verify separate credits before approving.':'Verify this account name and amount in your Meezan statement. Leave it pending if unsure.')
+ }
+ for(const value of notes){
  const line=document.createElement('p');line.textContent=value;card.append(line)
  }
  if(row.push_state){
@@ -185,32 +285,21 @@ export function review(dialog){
  }
  card.append(badge)
  }
- if(row.status==='approved'){
- const badge=document.createElement('strong')
- badge.className='termBadge '+row.plan
- badge.textContent=({renewed:'Renewed',expired:'Expired · Free',expiring:'Expires within 3 days',active:'Pro active'})[row.plan]
- card.append(badge)
- const dates=document.createElement('dl')
- dates.className='termDates'
- const entry=(label,value)=>{
- const dt=document.createElement('dt'),dd=document.createElement('dd')
- dt.textContent=label;dd.textContent=value;dates.append(dt,dd)
- }
- entry('Payment date',row.paid_on?bankDate(row.paid_on):'Not recorded')
- entry('Approved',pkTime(row.issued))
- entry('Paid through',pkTime(row.expiry))
- if(row.cancelled)entry('Cancelled by customer',row.sender+' · '+pkTime(row.cancelled))
- card.append(dates)
- }
  if(row.status==='pending'){
  const input=document.createElement('input')
  input.placeholder='Unique Meezan credit reference'
  input.setAttribute('aria-label',input.placeholder)
  const label=document.createElement('label')
- label.textContent='Payment date on Meezan statement (PKT)'
+ label.textContent='Date credited by Meezan'
  const date=document.createElement('input')
  date.type='date';date.max=today();date.required=true
+ date.value=row.sent_on||''
  if(edits.has(row.id))[input.value,date.value]=edits.get(row.id)
+ input.oninput=date.oninput=()=>edits.set(row.id,[input.value,date.value])
+ const reference=document.createElement('label')
+ reference.textContent='Meezan credit reference'
+ input.placeholder='From your statement'
+ reference.append(input)
  label.append(date)
  const approve=button('Approve transfer',()=>{
  const credit=input.value.trim().toUpperCase()
@@ -219,10 +308,13 @@ export function review(dialog){
  if(confirm('Verified PKR '+row.amount+' received from '+row.sender+' on '+bankDate(date.value)+' in Meezan Bank for DF-'+row.id+'?'))run({action:'approve',id:row.id,credit,paidOn:date.value,confirmed:true})
  })
  approve.className='primary'
- card.append(input,label,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
+ const controls=document.createElement('div')
+ controls.className='verifyCredit'
+ controls.append(reference,label,approve,button('Reject',()=>{if(confirm('Reject DF-'+row.id+'?'))run({action:'reject',id:row.id})}))
+ card.prepend(controls)
  if((alerts.email&&!row.email)||(alerts.whatsapp&&!row.whatsapp))card.append(button('Retry missing alerts',()=>run({action:'retry',id:row.id})))
  }
- list.append(card)
+
  }
  }
  const incoming=find('.incoming'),unread=new Set()
@@ -232,7 +324,7 @@ export function review(dialog){
  }
  find('.dismissNotice').onclick=dismiss
  find('.viewPending').onclick=()=>{
- const target=[...unread].at(-1)
+ const target=orders.find(o=>unread.has(o.id))?.id
  dismiss()
  filter='pending'
  search.value=''
@@ -260,9 +352,9 @@ export function review(dialog){
  const lock=locked=>list.querySelectorAll('button').forEach(b=>b.disabled=locked)
  if(changing)lock(true)
  refresh.disabled=true
- if(!quiet)error.textContent=changing?'Processing request…':'Checking…'
+ if(!quiet){error.textContent=changing?'Processing request…':'Checking…';find('.actionResult').textContent=''}
  try{
- const result=await request({id,...data},password)
+ const result=await request({id,limit,...data},password)
  if(!dialog.open||!list.isConnected){stopPolling();return}
  if(form.hidden===false)mobileAlerts(find('.mobileAlerts'),data=>request(data,password))
  form.hidden=true
@@ -286,15 +378,19 @@ export function review(dialog){
  seen=new Set(waiting.map(x=>x.id))
  const sync=find('.syncStatus')
  sync.classList.remove('failed')
- sync.textContent='Checked '+new Date().toLocaleTimeString()+' · Checks every 5 seconds while visible'
+ sync.textContent='Updated '+new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Karachi'})+' PKT · Auto-refresh on'
  if(!timer){
  timer=setInterval(poll,5000)
  document.addEventListener('visibilitychange',poll)
  window.addEventListener('focus',poll)
  }
- if(quiet&&[...list.querySelectorAll('input')].some(x=>x.value||x===document.activeElement)){list.dataset.deferred="true";orders=result.orders;overview();sync.textContent=waiting.length+' pending · Refresh after review';return}
- error.textContent=''
+ if(quiet&&opened&&list.contains(document.activeElement)&&result.orders.some(o=>o.id===opened&&o.status==='pending')){
+ list.dataset.deferred='true';orders=result.orders;return
+ }
+ if(!quiet||sync.dataset.failed)error.textContent=''
+ delete sync.dataset.failed
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
+ if(changing&&['approve','reject'].includes(data.action)){edits.delete(data.id);opened=''}
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  if(firstLoad&&id){
  const linked=list.querySelector('.linkedOrder')
@@ -310,7 +406,7 @@ export function review(dialog){
  const notice=find('.actionResult')
  notice.textContent='DF-'+data.id+' · '+(data.action==='push-retry'?(changed?.push_state==='sent'?'Alert accepted by push service':'Check the mobile alert status below'):changed?.status||'Review refreshed')
  }
- }catch(e){if(!list.isConnected||!dialog.open)return;error.textContent=e.message;find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
+ }catch(e){if(!list.isConnected||!dialog.open)return;error.textContent=e.message;find('.syncStatus').dataset.failed='yes';find('.syncStatus').classList.add('failed');find('.syncStatus').textContent='Update failed · Retry with Refresh'}
  finally{
  busy=false
  refresh.disabled=false

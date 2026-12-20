@@ -1,4 +1,4 @@
-import {bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
+import {recoverSubmission,today,bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
 import {amount} from './price.js'
 import {icon as I} from '/icons.js'
 const free=new Set(['Portrait','Code','Bento','Resume','Executive'])
@@ -84,7 +84,7 @@ function saveDocument(order,paid){
  <strong>Devfolio</strong><h1>${heading}</h1><p>Order DF-${order}</p>
  <div>Plan<b>Devfolio Pro · 1 month</b></div>
  ${rows.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}
- <p>${paid?'This receipt records a manually approved transfer.':'Confirm the recipient before sending. Submit the transfer reference on the website. Review takes up to 24 hours.'} Renewal is manual. ${supportPolicy}</p>
+ <p>${paid?'This receipt records a manually approved transfer.':'Confirm the recipient before sending. Submit the name on the account you paid from. Review takes up to 24 hours.'} Renewal is manual. ${supportPolicy}</p>
  <p>Support · ${email}<br>WhatsApp · ${phone}</p><button onclick="window.print()">Print / Save PDF</button></html>`
  const link=document.createElement('a')
  link.download='Devfolio-'+(paid?'receipt':'order')+'-DF-'+order+'.html'
@@ -92,13 +92,13 @@ function saveDocument(order,paid){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
-const validReference=x=>typeof x==='string'&&/^[A-Z0-9][A-Z0-9-]{4,47}$/.test(x)
+
 const copyRow=(label,value)=>`<div class="codeLine"><div>${label}<b>${value}</b></div><button type="button" data-copy="${value}" aria-label="Copy ${label}">${I('copy',15)} Copy</button></div>`
 
 export function checkout(dialog,why,refresh){
  const code=device()
  const order=getOrder()
- let reference='',draft=null
+ let draft=null
  let sent=!!pendingOrder()
  let step=why==='rejected'?4:sent?2:active()?3:0
  const jump=(n,label)=>`<button type="button" class="jump" data-step="${n}">${label}</button>`
@@ -152,13 +152,13 @@ export function checkout(dialog,why,refresh){
  <button type="button" class="primary" data-step="1">I’ve made the transfer ${I('next',17)}</button>
  <p class="reviewHint">Manual review within 24 hours. Pro unlocks only after approval. Keep cookies enabled and save your order number.</p></div>`:step===1?`
  <h2 tabindex="-1">Confirm your transfer</h2>
- <p>We use these details to match your payment to our bank statement. No screenshot or message needed.</p>
+ <p>Enter the name on the bank account or wallet that sent PKR 553. If someone paid for you, use their account name.</p>
  <form id="receiptForm">
- <label>Sender’s name<input required maxlength="65" name="sender" placeholder="As shown on the transfer"></label>
- <label>Sent from<select name="method">${['JazzCash','Easypaisa','Raast','SadaPay','NayaPay','Other bank'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
- <label>Transaction ID<input required maxlength="48" name="reference" placeholder="Reference from your app" autocomplete="off" spellcheck="false"></label>
+ <label>Sending account name<input required minlength="2" maxlength="100" name="sender" placeholder="Full name as shown in the banking app" autocomplete="name" dir="auto"></label>
+ <label>Date sent (Pakistan time)<input required type="date" name="sentOn" max="${today()}" value="${today()}"></label>
+ <label>Sent from (optional)<select name="method"><option value="Not specified">Select a bank or wallet</option>${['JazzCash','Easypaisa','Raast','SadaPay','NayaPay','Other bank'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
  <small role="alert"></small>
- <div class="notice">${I('eye',17)} ${warning} Your transfer details are stored for payment review.</div>
+ <div class="notice">${I('eye',17)} ${warning} No screenshot or transaction ID needed. Review within 24 hours.</div>
  <button class="primary">Submit for review ${I('next',17)}</button>
  </form>
  ${jump(0,'Back to transfer')}`:`
@@ -205,8 +205,12 @@ export function checkout(dialog,why,refresh){
  note.textContent='Checkout unavailable in this browser. Enable cookies and use your original browser, then reopen checkout. Do not transfer funds yet.'
  return
  }
+ if(await recoverSubmission(order)){
+ if(note.isConnected&&dialog.open){sent=true;step=2;draw()}
+ return
+ }
  note.remove();box.hidden=false;save.hidden=false
- }).catch(()=>{note.textContent='Checkout is temporarily unavailable. Please do not transfer funds. You can still use all five free designs.'})
+ }).catch(()=>{note.textContent='Connection unavailable. Reopen checkout when connected. If you have already paid, do not pay again.'})
  }
  if(step===1){
  const form=find('#receiptForm')
@@ -214,16 +218,18 @@ export function checkout(dialog,why,refresh){
  form.onsubmit=async e=>{
  e.preventDefault()
  const button=form.querySelector('button')
+ form.querySelector('small').textContent=''
  button.disabled=true
  try{
  const sender=form.elements.sender.value.trim(),method=form.elements.method.value
- reference=form.elements.reference.value.trim().toUpperCase()
- if(!validReference(reference)||sender.length<2)throw Error('Enter the sender’s name and a reference of 5–48 letters, numbers or hyphens.')
- await submit({id:order,reference,sender,method})
+ const sentOn=form.elements.sentOn.value
+ if(!/^[-\p{L}\p{M}\p{N} .’'&()]{2,100}$/u.test(sender)||!/[\p{L}]/u.test(sender))throw Error('Enter the full name on the account that sent the payment.')
+ button.textContent='Submitting…'
+ await submit({id:order,sender,method,sentOn})
  draft=null;sent=true;step=2
- if(form.isConnected)draw()
+ if(form.isConnected&&dialog.open)draw()
  }catch(err){form.querySelector('small').textContent=err.message}
- finally{button.disabled=false}
+ finally{button.disabled=false;button.textContent='Submit for review'}
  }
  }
  if(step===2){
