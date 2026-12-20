@@ -34,6 +34,22 @@ try{
  const page=await browser.newPage({viewport:{width:360,height:800}})
  page.setDefaultTimeout(30000)
  await page.route('**/api/ad-region',route=>route.fulfill({json:{allowed:false}}))
+ for(const [,url] of [...entries,[null,domain+'privacy.html']]){
+ await page.goto(root+url.slice(domain.length),{waitUntil:'domcontentloaded'})
+ const credit=page.locator('footer#developer')
+ assert.ok(await credit.isVisible(),url+' needs a developer footer')
+ const links=await credit.locator('a').evaluateAll(items=>items.map(a=>a.href))
+ assert.deepEqual(links.slice(0,2),['https://nimradev.site/','https://nimradev.site/'])
+ const mail=new URL(links[2])
+ assert.equal(mail.origin,'https://mail.google.com')
+ assert.equal(mail.searchParams.get('to'),'nimra.developer.8122005@gmail.com')
+ assert.equal(links[3],'https://nimradev.site/contact.html')
+ assert.ok(await credit.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await page.goto(root+'?edit')
+ await page.waitForSelector('body:not(.loading)')
+ assert.equal(await page.locator('#developer').isVisible(),false)
+ console.log('Passed public developer credit, contact links and editor visibility checks')
  const errors=[]
  page.on('pageerror',e=>errors.push(e))
  for(const width of [360,1280]){
