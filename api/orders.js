@@ -1,5 +1,5 @@
 import {managePush,paymentPush} from '../lib/push.js'
-import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
+import {setupIssue,database,checkStorage,storageIssue,owner,customerId,submit,decide,revokeOrder,notify,cancelMembership,matchesBrowser} from '../lib/billing.js'
 import {amount} from '../public/price.js'
 import {billingBrowser} from '../lib/browser.js'
 
@@ -29,14 +29,17 @@ export default async function orders(req,res){
  }
  if(issue)return reply(503,{error:'setup_required',setting:action==='list'?issue:undefined})
  const push=['push-info','push-enable','push-off'].includes(action)
- const admin=push||['list','approve','reject','retry','push-retry'].includes(action)
+ const admin=push||['list','approve','reject','revoke','retry','push-retry'].includes(action)
  if(admin&&!owner(secret))return reply(403,{})
  const sql=await database()
  if(push)return reply(200,await managePush(sql,data))
  if(admin){
  if(action!=='list'){
- if(!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
- if(action==='push-retry'){
+ if(typeof id!=='string'||!/^[0-9A-F]{12}$/.test(id))return reply(400,{})
+ if(action==='revoke'){
+ if(data.confirmed!==true)return reply(400,{})
+ if(!await revokeOrder(id))return reply(409,{error:'not_current'})
+ }else if(action==='push-retry'){
  await paymentPush(sql,{id},true)
  }else if(action==='retry'){
  const [row]=await sql`select * from billing_orders where id=${id} and status='pending'`
@@ -48,7 +51,11 @@ export default async function orders(req,res){
  }
  const now=Date.now()
  const limit=Number.isInteger(data.limit)?Math.min(5000,Math.max(200,data.limit)):200
- const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,
+ const orders=await sql`select id,submitted,sender,method,sent_on,case when reference like 'order:%' then null else reference end as reference,amount,credit,status,email,whatsapp,issued,expiry,paid_on,cancelled,revoked_at,
+ case when o.status='approved' then (
+ select max(older.expiry) from billing_orders older where older.customer=o.customer
+ and older.status='approved' and older.expiry<o.expiry and older.expiry>${now}
+ ) end as previous_expiry,
  case when o.status='pending' then exists(
  select 1 from billing_orders other left join billing_sent dates on dates.request_id=other.id
  where other.id<>o.id and other.status<>'rejected' and lower(trim(other.sender))=lower(trim(o.sender))
@@ -60,8 +67,8 @@ export default async function orders(req,res){
  when expiry<=${now} then 'expired'
  when expiry<=${now+3*86400000} then 'expiring'
  else 'active' end as plan
- from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
- order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0)) desc, id desc limit ${limit}`
+ from billing_orders o left join billing_sent bs on bs.request_id=o.id left join billing_terms t on t.order_id=o.id left join billing_revocations rv on rv.order_id=o.id left join billing_push_log pl on pl.request_id=o.id
+ order by (id=${id||''}) desc,(status='pending') desc, max(submitted,coalesce(cancelled,0),coalesce(revoked_at,0)) desc, id desc limit ${limit}`
  const env=process.env
  return reply(200,{orders,alerts:{
  email:Boolean(env.RESEND_API_KEY&&env.BILLING_FROM),

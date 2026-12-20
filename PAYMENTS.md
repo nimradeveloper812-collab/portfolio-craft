@@ -36,6 +36,14 @@ Pro access sirf admin dashboard mein approved, active payment record se milta ha
 4. **Possible duplicate** ka matlab hai ke naam, amount aur tareekh kisi doosri request se milte hain. Har order ke liye bank mein alag payment check karein. Website bank se connected nahi hai, is liye ek hi transfer ki do alag requests khud nahi pehchan sakti. Agar match clear na ho to pending rakhein. Ghalat request ke liye **Details → Reject payment** dabayein. Reject se paisay reverse nahi hote. Refund requests order number ke saath individually review karein.
 5. Order number se specific request dekhne ke liye admin URL mein equals ke baad 12 characters likhein, DF- ke baghair. Pehle 200 records dikhte hain. Purani payments ke liye **Load older payments** dabayein. Customer data aur backups ko private rakhein.
 
+### Admin se approval revoke karna
+
+**Active** ya **Ending soon** payment ki row mein **Revoke** dabayein. Naam, order aur access par asar dekh kar confirm karein. Agar ghalti se button dab jaye to Cancel karein.
+
+- Sirf us order ki approval wapas hogi. Agar pehle wala paid month abhi baqi hai to confirmation mein uski end date dikhayegi. Warna server foran Pro access band kar dega. Online editor par tab dobara kholne ya aglay 30 second ke check par update aayega.
+- **More → Revoked** mein record milega. **Details** mein revoke ka waqt aur purani expiry rahegi. Draft aur pehle se download hui files customer ke paas rahengi.
+- Revoke se paise refund nahi hote. Alag se refund ho to uska record apne paas rakhein.
+
 ### Cancellation aur expiry
 
 Customer payment wale browser mein **Manage Pro → Cancel subscription** select karke confirm kar sakta hai. **More → Cancelled** filter mein sender ka diya hua naam, order ID aur cancellation ka waqt dekhein. Paid period ke end tak Pro chalta rahega. Automatic debit ya refund nahi hota.

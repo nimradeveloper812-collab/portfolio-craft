@@ -22,6 +22,7 @@ export async function request(data,secret=browserSecret()){
  const hint={database_url:'Check TURSO_DATABASE_URL.',database_credentials:'Check the Turso database credentials.',owner_setup:'Set BILLING_ADMIN_PASSWORD to at least 20 characters.'}[setting]
  throw Error(hint?hint+' Save in Vercel Production and redeploy.':'Unable to connect to the billing database. Check the Turso connection.')
  }
+ if(data.action==='revoke'&&response.status===409)throw Error('This approval is no longer current. Refresh to see the latest payment.')
  if(data.action==='submit'&&response.status===409)throw Error('There is already a payment request. Check your status or contact support. Do not pay again.')
  if(!response.ok)throw Object.assign(Error(({400:'Check the account name and transfer date.',403:'Check your admin password.',409:'Duplicate order. Review existing requests before continuing.',429:'Too many requests. Try later.'})[response.status]||'Payment service unavailable. Please try later or contact support. Do not transfer again.'),{status:response.status})
  return response.json()
@@ -56,6 +57,7 @@ export async function submit(data){
  localStorage.setItem(pendingKey,data.id)
  localStorage.removeItem(attempted)
 }
+export let reviewedOrder
 let checking=false
 export async function status(refresh){
  const id=pending()
@@ -69,7 +71,8 @@ export async function status(refresh){
  localStorage.removeItem('devfolio.checkoutId')
  localStorage.removeItem(pendingKey)
  refresh()
- }else if(data.status==='rejected'){
+ }else if(data.status==='rejected'||data.status==='revoked'){
+ reviewedOrder=id
  localStorage.removeItem(pendingKey)
  localStorage.removeItem('devfolio.checkoutId')
  }
@@ -80,7 +83,7 @@ export function monitor(refresh,open){
  const check=async()=>{
  if(!pending()||document.hidden)return
  const result=await status(refresh).catch(()=>null)
- if(result==='approved'||result==='rejected')open(result)
+ if(['approved','rejected','revoked'].includes(result))open(result)
  }
  check()
  setInterval(check,30000)
@@ -202,7 +205,7 @@ export function review(dialog){
  const extra=document.createElement('select')
  extra.setAttribute('aria-label','More payment statuses')
  extra.add(new Option('More','all'))
- for(const key of ['overdue','approved','expired','cancelled','renewed','rejected']){
+ for(const key of ['overdue','approved','expired','cancelled','renewed','rejected','revoked']){
  const caption=key==='overdue'?'Over 24h':key[0].toUpperCase()+key.slice(1)
  extra.add(new Option(caption+' '+count(key),key,false,filter===key))
  }
@@ -229,9 +232,9 @@ export function review(dialog){
  cell(tr,row.sent_on?bankDate(row.sent_on):'',row.paid_on?'Credited '+bankDate(row.paid_on):'')
  timestamp(tr,row.submitted)
  timestamp(tr,row.issued)
- timestamp(tr,row.expiry)
+ timestamp(tr,row.revoked_at||row.expiry)
  const state=row.status==='approved'?row.plan:row.status
- const caption=({pending:'Pending',active:'Active',expiring:'Ending soon',expired:'Expired',renewed:'Renewed',rejected:'Rejected'})[state]||row.status
+ const caption=({pending:'Pending',active:'Active',expiring:'Ending soon',expired:'Expired',renewed:'Renewed',rejected:'Rejected',revoked:'Revoked'})[state]||row.status
  const stateCell=cell(tr,caption,row.cancelled?'Cancelled '+pkTime(row.cancelled).split(',')[0]:overdue(row)?'Waiting 24h+':'')
  stateCell.firstChild.className='payState '+state
  const action=tr.insertCell()
@@ -251,6 +254,16 @@ export function review(dialog){
  })
  approve.className='primary approvePayment'
  action.append(approve)
+ }
+ if(state==='active'||state==='expiring'){
+ const revoke=button('Revoke',()=>{
+ const impact=row.previous_expiry
+ ?'The earlier payment keeps Pro active until '+pkTime(row.previous_expiry)+'.'
+ :'Pro access will end immediately. The portfolio draft will stay on the device.'
+ if(confirm('Revoke the Pro approval for '+row.sender+' (DF-'+row.id+')?\n\n'+impact+' No refund will be issued.'))run({action:'revoke',id:row.id,confirmed:true})
+ })
+ revoke.classList.add('revokePayment')
+ action.append(revoke)
  }
  const show=button(open?'Close':'Details',()=>{
  opened=open?'':row.id
@@ -273,6 +286,7 @@ export function review(dialog){
  title.textContent=row.sender+' · PKR '+row.amount+' · DF-'+row.id
  card.append(title)
  const notes=[]
+ if(row.revoked_at)notes.push('Revoked by admin on '+pkTime(row.revoked_at)+' · Original end date '+pkTime(row.expiry))
  if(row.reference)notes.push('Previous transfer ID · '+row.reference)
  if(row.credit)notes.push('Meezan reference · '+row.credit)
  if(row.cancelled)notes.push('Cancelled by customer · '+pkTime(row.cancelled))
@@ -380,7 +394,7 @@ export function review(dialog){
  if(!quiet||sync.dataset.failed)error.textContent=''
  delete sync.dataset.failed
  if(!quiet||JSON.stringify(alerts)!==JSON.stringify(result.alerts)){alerts=result.alerts||{};channels()}
- if(changing&&['approve','reject'].includes(data.action))opened=''
+ if(changing&&['approve','reject','revoke'].includes(data.action))opened=''
  if(!quiet||list.dataset.deferred||JSON.stringify(orders)!==JSON.stringify(result.orders)||previousOverdue!==orders.filter(overdue).length){delete list.dataset.deferred;orders=result.orders;draw()}
  if(firstLoad&&id){
  const linked=list.querySelector('.linkedOrder')

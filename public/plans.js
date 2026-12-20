@@ -1,4 +1,4 @@
-import {recoverSubmission,today,bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
+import {reviewedOrder,recoverSubmission,today,bankDate,pkTime,pending as pendingOrder,request,submit,status} from './orders.js'
 import {amount} from './price.js'
 import {icon as I} from '/icons.js'
 const free=new Set(['Portrait','Code','Bento','Resume','Executive'])
@@ -22,18 +22,20 @@ export async function activate(key,onExpire){
  if(!/^DF4\.[a-f0-9]{64}$/.test(key))throw Error('An approved payment is required. Contact support with your order number.')
  const response=await fetch('/api/pro',{method:'POST',headers:{Authorization:'Bearer '+device()+':'+key},cache:'no-store',signal:AbortSignal.timeout(9000)})
  if(response.status===403){
- if(account.tools&&savedLicense()===key){
+ if(savedLicense()===key)localStorage.removeItem(storageKey)
+ if(account.tools&&account.key===key){
  clearTimeout(timeout)
- Object.assign(account,{tools:null,expiry:0,receipt:null})
- onExpire()
+ Object.assign(account,{tools:null,expiry:0,receipt:null,key:null})
+ onExpire('ended')
  }
  throw Error('No active approval found for this browser. Check your payment status in the original checkout browser.')
  }
  if(!response.ok)throw Error('Could not verify your membership. Please try again.')
  const {expiry,receipt}=await response.json()
  if(expiry<=Date.now())throw Error('Check your device clock or renew your plan.')
- const tools=await import('/api/pro?access='+expiry)
+ const tools=active()&&account.expiry===expiry&&account.key===key?account.tools:await import('/api/pro?access='+expiry)
  localStorage.setItem(storageKey,key)
+ account.key=key
  account.receipt=receipt
  account.tools=tools
  account.expiry=expiry
@@ -43,6 +45,24 @@ export async function activate(key,onExpire){
  else{account.tools=null;onExpire()}
  }
  check()
+}
+// Open tabs can outlive an approval. Recheck when returning and while editing.
+export function watchMembership(refresh){
+ let checking=false
+ async function check(){
+ if(checking||document.hidden||!active()||!account.key)return
+ checking=true
+ const order=account.receipt?.order
+ try{
+ await activate(account.key,refresh)
+ if(order!==account.receipt?.order)refresh('updated')
+ }catch{
+ // A denied membership is cleared by activate. Retry connection errors at the next check.
+ }finally{checking=false}
+ }
+ window.addEventListener('focus',check)
+ document.addEventListener('visibilitychange',check)
+ setInterval(check,30000)
 }
 const items=values=>'<ul>'+values.map(x=>`<li>${I('check',16)}${x}</li>`).join('')+'</ul>'
 export function pricing(){
@@ -97,10 +117,11 @@ const copyRow=(label,value)=>`<div class="codeLine"><div>${label}<b>${value}</b>
 
 export function checkout(dialog,why,refresh){
  const code=device()
- const order=getOrder()
+ const attention=why==='rejected'||why==='revoked'
+ const order=attention&&reviewedOrder?reviewedOrder:getOrder()
  let draft=null
  let sent=!!pendingOrder()
- let step=why==='rejected'?4:sent?2:active()?3:0
+ let step=attention?4:sent?2:active()?3:0
  const jump=(n,label)=>`<button type="button" class="jump" data-step="${n}">${label}</button>`
  const warning='Never share your PIN or OTP.'
  const chat=text=>'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(text)
@@ -140,7 +161,7 @@ export function checkout(dialog,why,refresh){
  <div class="totalLine">Approved <b>${datePK(proof.issued)}</b></div>
  <div class="totalLine">Amount paid <b>PKR ${proof.amount}</b></div></div>`:''}
  ${justApproved?`<button type="button" class="primary" data-act="close">Continue to Devfolio ${I('next',17)}</button>`:`<button class="primary" data-step="${sent?2:0}">${sent?'View renewal request':'Renew for PKR 553'} ${I('next',17)}</button>`}
- ${canCancel&&!proof.cancelled&&!justApproved?'<button type="button" class="jump cancelPlan">Cancel subscription</button><small role="alert"></small>':''}`:step===4?`<h2 tabindex="-1">Transfer needs attention</h2><p>We could not match your transfer. Contact support with the original order number before paying again.</p>`:step===0?`<h2 tabindex="-1">Bank transfer</h2>
+ ${canCancel&&!proof.cancelled&&!justApproved?'<button type="button" class="jump cancelPlan">Cancel subscription</button><small role="alert"></small>':''}`:step===4?why==='revoked'?`<h2 tabindex="-1">Approval revoked</h2><p>The approval for this payment was withdrawn. Your draft is still here. Contact support with your order number before paying again.</p>`:`<h2 tabindex="-1">Transfer needs attention</h2><p>We could not match your transfer. Contact support with the original order number before paying again.</p>`:step===0?`<h2 tabindex="-1">Bank transfer</h2>
  <div class="availability" role="status">Checking checkout availability…</div><div class="bankDetails" hidden><p>Choose Bank transfer in JazzCash, Easypaisa, SadaPay, NayaPay or your banking app. Select Meezan Bank.</p>
  <div class="walletBox">
  <div class="walletName">${I('wallet',20)} Meezan Bank <span>PKR transfer</span></div>
@@ -238,7 +259,7 @@ export function checkout(dialog,why,refresh){
  const note=check.nextElementSibling
  try{
  const result=await status(refresh)
- if(result==='approved'||result==='rejected'){checkout(dialog,result,refresh);return}
+ if(['approved','rejected','revoked'].includes(result)){checkout(dialog,result,refresh);return}
  note.textContent='Still pending. Last checked '+new Date().toLocaleTimeString()
  }catch(err){note.textContent=err.message}
  }

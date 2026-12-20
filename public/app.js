@@ -1,6 +1,6 @@
 import {contactDetails,contactIssue,profileLink,webLink} from './contacts.js'
 import {monitor,review} from './orders.js'
-import {active,account,activate,checkout,paid,savedLicense,badge} from '/plans.js'
+import {active,account,activate,watchMembership,checkout,paid,savedLicense,badge} from '/plans.js'
 import {language,direction,translate,publicUrl,counter} from '/extras.js'
 import {browserDraft} from '/draft.js'
 import {professionalLayout,demoData} from '/layouts.js'
@@ -277,7 +277,8 @@ function look(i,demo=false){
  }
 }
 function upgrade(reason){checkout(dialog,reason,refreshPlan)}
-function refreshPlan(){
+function refreshPlan(reason){
+ if(dialog.open&&dialog.className==='checkout'&&dialog.querySelector('.activeMark')&&(reason==='updated'||!active()))dialog.close()
  if(!active()&&dialog.open&&dialog.classList.contains('look'))dialog.close()
  if(dialog.open&&dialog.classList.contains('setup')){
  const selector=dialog.querySelector('select[name=design]')
@@ -287,7 +288,7 @@ function refreshPlan(){
  $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
  if(document.body.classList.contains('landing'))landing()
  panel();site()
- toast(active()?'Pro activated. All 30 designs are available.':'Pro expired. Your draft is still here.')
+ toast(reason==='updated'?'Your Pro membership has changed. Check your end date under Pro.':active()?'Pro activated. All 30 designs are available.':'Pro access ended. Your draft is still here.')
 }
 function proOnly(label){
  return '<div class="proNote">'+badge+'<h4>'+label+'</h4><p>Unlock this feature, all 30 templates and downloads without Devfolio branding for $2 · PKR 553 per month.</p><p>Access starts after payment approval. Your draft stays on this device.</p>'+btn('upgrade','spark','Unlock Pro','primary')+'</div>'
@@ -791,13 +792,14 @@ async function start(){
  try{
  await activate(event.newValue,refreshPlan)
  refreshPlan()
- if(dialog.open&&dialog.classList.contains('checkout'))upgrade('approved')
+ if(dialog.open&&dialog.className==='checkout')upgrade('approved')
  }catch{toast('Check your payment status in the original checkout browser.')}
  })
  window.addEventListener('hashchange',receiveMembership)
  await receiveMembership()
  if(location.hash.startsWith('#review='))review(dialog)
  window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#review='))review(dialog)})
+ watchMembership(refreshPlan)
  monitor(refreshPlan,result=>{if(!dialog.open||dialog.className==='checkout')upgrade(result);else toast(result==='approved'?'Pro is active.':'Contact support to review your transfer.')})
  window.addEventListener('popstate',()=>{if(location.search.includes('edit'))editor();else if(!document.body.classList.contains('landing'))landing()})
  document.addEventListener('click',e=>{
