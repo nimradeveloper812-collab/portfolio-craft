@@ -21,7 +21,9 @@
 }
 </script>
 <link rel="preload" as="image" href="/code.jpg" fetchpriority="high">
+<link rel="modulepreload" href="/app.js">
 <link rel="modulepreload" href="/home.js">
+<link rel="modulepreload" href="/plans.js">
 <link rel="preload" as="font" type="font/woff2" href="/dm.woff2" crossorigin>
 <meta property="og:title" content="Free Portfolio Website Builder – No Sign-Up | Devfolio">
 <meta property="og:description" content="Choose a template, add your work and download your own portfolio website. No coding or sign-up required.">
@@ -38,16 +40,32 @@
 </head>
 <body class="loading">
 <noscript>Please enable JavaScript to choose a template and build your portfolio in this browser.</noscript>
-<div id="home">
+<div id="home" role="main">
+ <div class="top"><div class="wrap"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#24194b" d="M1 25 17 17 35 25 19 34Z"/><path fill="#916bff" d="M1 17 17 9 35 17 19 26Z"/><path fill="#603cf1" d="M1 9 17 1 35 9 19 18Z"/></svg>Devfolio</div><a href="/free-portfolio-templates.html">Free templates</a></div></div>
+ <section class="welcome"><div class="wrap introGrid">
+  <div class="pitchCopy">
+   <div class="kicker">For students and developers</div>
+   <h1>Free portfolio <br><em>website builder</em></h1>
+   <p>Choose a template, add your projects and download a complete HTML website. Preview it on your phone or desktop as you build.</p>
+   <a class="viewFree" href="/free-portfolio-templates.html">Compare free templates →</a>
+   <div class="perks">5 free templates · No sign-up · No coding</div>
+  </div>
+  <div class="showcase" data-nosnippet>
+   <div class="window"><div class="windowBar"><i></i><i></i><i></i><span>Alex Morgan</span></div>
+    <div class="firstPreview"><strong>Hi, I’m Alex Morgan</strong>Frontend Developer</div>
+   </div>
+  </div>
+ </div></section>
  <section class="wrap info">
-  <h1>Free portfolio website builder</h1>
-  <p>Build a portfolio without coding. Preview 30 designs and download a website using one of five free templates. No account is required.</p>
   <h2>From your first project to a downloadable website</h2>
+  <p>Build a portfolio without coding. Preview 30 designs and download a website using one of five free templates. No account is required.</p>
   <p>Add your skills, project descriptions, education, contact links and résumé. Preview the layout on desktop and mobile, then export an HTML file for your web host.</p>
   <p>Your draft stays in this browser. Save a backup to move it to another device.</p>
   <p><a href="/free-portfolio-templates.html">Compare the five free portfolio templates</a></p>
   <a href="/student-portfolio-guide.html">How to build a student portfolio with examples</a>
+  <p><a href="/computer-science-portfolio-examples.html">Computer science student portfolio examples</a></p>
   <p><a href="/portfolio-project-examples.html">Portfolio project examples and writing worksheet</a></p>
+  <p><a href="/portfolio-checklist.html">Portfolio checklist for internship applications</a></p>
   <p><a href="/portfolio-about-me-examples.html">Portfolio About me examples for IT students</a></p>
   <p><a href="/publish-html-portfolio.html">How to publish your downloaded HTML portfolio</a></p>
   <a href="/privacy.html">Privacy</a>

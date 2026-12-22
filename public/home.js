@@ -32,20 +32,39 @@ export const styles=[
  ['Ledger','Ledger','Business','Financial analysis'],
  ['Vector','Vector','Data & AI','Machine learning','Dark']
 ].map(([layout,title,category,description,theme='Light',font='Modern'])=>({layout,title,category,description,theme,font}))
-const order=[0,1,5,8,10,9,25,26,27,28,29,20,21,22,23,24,11,3,12,13,14,15,6,16,17,7,18,2,19,4]
-let category='All templates', term='',tier=''
+const order=[0,1,5,8,10,25,9,26,27,28,29,20,21,22,23,24,11,3,12,13,14,15,6,16,17,7,18,2,19,4]
+let category='All templates', term='',tier='',expanded=false
+const featuredCount=6
+const thumbnails={Portrait:'studio',Code:'developer',Bento:'bento',Resume:'folio-cv',Executive:'executive'}
+const interests={
+ Portrait:'designer ux ui design creative photography',
+ Code:'frontend backend web development software programming coding github',
+ Bento:'data analyst analytics machine learning ai dashboard',
+ Resume:'student internship graduate fresher first job resume cv education',
+ Executive:'business consultant freelancer professional'
+}
+const simplify=value=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+
 const categories=['All templates','Developer','Creative','Data & AI','Minimal','Business','Saved']
 const saved=new Set()
 try{for(const name of JSON.parse(localStorage.getItem('devfolio.favorites')||'[]'))saved.add(name)}catch{}
 export function visibleStyles(){
+ const words=simplify(term).split(/\s+/).filter(word=>!['portfolio','template','templates'].includes(word))
  return order.filter(i=>{
  const s=styles[i]
- return (!tier||(tier==='pro')===paid(s.layout))&&(category===categories[0]||category===s.category||category==='Saved'&&saved.has(s.layout))&&[s.title,s.category,s.description].join(' ').toLowerCase().includes(term.trim().toLowerCase())
+ return (!tier||(tier==='pro')===paid(s.layout))&&(category===categories[0]||category===s.category||category==='Saved'&&saved.has(s.layout))&&words.every(word=>simplify([s.title,s.category,s.description,interests[s.layout],paid(s.layout)?'pro':'free'].join(' ')).includes(word))
  })
 }
 function filter(){
  const active=visibleStyles()
- document.querySelectorAll('.card').forEach(el=>el.hidden=!active.includes(+el.dataset.index))
+ const showPager=!term.trim()&&!tier&&category===categories[0]&&active.length>featuredCount
+ const shown=showPager&&!expanded?active.slice(0,featuredCount):active
+ document.querySelectorAll('.card').forEach(el=>el.hidden=!shown.includes(+el.dataset.index))
+ const toggle=$('.moreDesigns')
+ toggle.hidden=!showPager
+ toggle.setAttribute('aria-expanded',String(expanded))
+ toggle.innerHTML=(expanded?'Show fewer templates':'Show all '+active.length+' templates')+I(expanded?'up':'south',17)
+ $('.designSummary').textContent=showPager&&!expanded?'5 free templates and 25 Pro designs':''
  document.querySelectorAll('.categories button,.savedList').forEach(el=>el.setAttribute('aria-pressed',categories[+el.dataset.group]===category))
  $('.savedList b').textContent=saved.size||''
  $('.noResults').hidden=!!active.length
@@ -84,8 +103,8 @@ let catalogObserver
 export function home({brand,hasDraft,render,begin}){
  catalogObserver?.disconnect()
  const root=$('#home')
+ const miniature=(...args)=>render(...args).replaceAll('<h1>','<df-title>').replaceAll('</h1>','</df-title>')
  const start=hasDraft?'Continue editing':'Start building'
- const create=hasDraft?'Continue editing':'Start building'
  const cards=order.map(i=>{
  const style=styles[i]
  return `<div class="card" data-index="${i}">
@@ -96,21 +115,21 @@ export function home({brand,hasDraft,render,begin}){
  }).join('')
  root.innerHTML=`<div class="top"><div class="wrap">
  <a class="brand" href="#top">${brand}</a>
- <nav><a href="#templates">Templates</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+ <nav><a href="#templates">Templates</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#guides">Guides</a><a href="#faq">FAQ</a></nav>
  <div class="join"><button class="savedList" data-group="6" aria-label="Saved templates">${I("heart",18)}<span>Saved</span><b></b></button><button data-act="upgrade" class="upgrade">${I('spark',16)} ${active()?'Pro':'Get Pro'}</button>${cta(start)}<button class="hamb" aria-label="Navigation" data-act="nav">${I('menu')}</button></div>
  </div></div>
  <section class="welcome" id="top"><div class="wrap introGrid">
  <div class="pitchCopy">
  <div class="kicker"><span>${I('spark',15)}</span> For students and developers</div>
  <h1>Free portfolio <br><em>website builder</em></h1>
- <p>Turn your projects, skills and résumé into a website. Preview it on mobile and download a single HTML file to host anywhere.</p>
+ <p>Choose a template, add your projects and download a complete HTML website. Preview it on your phone or desktop as you build.</p>
  ${hasDraft?`<div class="resumeDraft">${cta('Continue editing')}<a href="#templates">Explore designs ${I('south',16)}</a></div>`:`<form class="quickStart">${I('profile',20)}<input type="text" maxlength="80" autocomplete="name" placeholder="Try your name in the preview" aria-label="Preview your name"><button type="submit" class="primary">Start free ${I('next',17)}</button></form>`}
- <div class="perks">${I('check',15)} <a href="/free-portfolio-templates.html">5 free templates</a> ${I('check',15)} No sign-up ${I('check',15)} No coding</div>
+ <div class="perks"><span>${I('check',15)} <a href="/free-portfolio-templates.html">5 free templates</a></span><span>${I('check',15)} No sign-up</span><span>${I('check',15)} No coding</span></div>
  </div>
  <div class="showcase" data-nosnippet>
  <div class="window">
  <div class="windowBar"><i></i><i></i><i></i><span>${I('globe',12)} <b>Alex Morgan</b></span>${I('expand',15)}</div>
- <button class="showDemo" data-act="demo:1" aria-label="Preview Developer example"><div class="mini" inert><div class="canvas">${render(styles[1],1)}</div></div></button>
+ <button class="showDemo" data-act="demo:1" aria-label="Preview Developer example"><div class="mini" inert><div class="canvas">${miniature(styles[1],1)}</div></div></button>
  </div>
  <div class="demoNav" aria-label="Example templates">${[1,0,5,22].map((i,j)=>`<button aria-pressed="${!j}" data-demo="${i}"><i></i>${styles[i].title}${paid(styles[i].layout)?I('spark',12):''}</button>`).join('')}</div></div>
  </div></section>
@@ -118,7 +137,8 @@ export function home({brand,hasDraft,render,begin}){
  <div class="catalogHead"><h2>Portfolio templates</h2><span>30 designs</span><button class="finder" data-act="finder">${I("spark",16)} Help me choose</button><div class="tierFilter">${[['','All'],['free','Free'],['pro','Pro']].map(([v,x])=>`<button data-tier="${v}" aria-pressed="${tier===v}">${x}</button>`).join('')}</div></div>
   <div class="filterRow"><div class="categories">${categories.slice(0,6).map((x,i)=>`<button data-group="${i}">${i===0?I('grid',16):''}${x}</button>`).join('')}</div><span class="resultCount" aria-live="polite"></span>
  <label class="find">${I('search',18)}<input type="search" placeholder="Search templates" aria-label="Search templates" aria-keyshortcuts="/"><kbd>/</kbd></label></div>
- <div class="catalog">${cards}</div>
+ <div class="catalog" id="designs">${cards}</div>
+ <div class="designFooter"><span class="designSummary"></span><button class="moreDesigns outline" aria-controls="designs" type="button"></button></div>
  <div class="noResults" hidden><p></p><button data-group="0" class="outline">Show all templates</button></div>
  </div></section>
  ${pricing()}
@@ -128,15 +148,17 @@ export function home({brand,hasDraft,render,begin}){
  <h2>Build your portfolio in three steps</h2>
  <div class="guide">
  ${[['grid','Choose a template','Preview each design on a phone or desktop. Pick the layout that fits your work.'],['profile','Add your details','Describe your experience, services and achievements. Add work samples and a CV.'],['download','Share your website','Download one HTML file with your photos and CV included. Share it directly or upload it to a web host.']].map(([icon,title,desc],i)=>`<div>${I(icon,24)}<h3>${i+1}. ${title}</h3><p>${desc}</p></div>`).join('')}
- </div>${cta(create)}
+ </div>${cta(start)}
  </section>
  <section class="wrap info" id="guides"><h2>Portfolio guides for students</h2>
  <div class="guideLibrary">
  ${[
  ['student-portfolio-guide','First portfolio','Build a portfolio without work experience','See how to turn a class assignment into evidence of your skills.'],
+ ['computer-science-portfolio-examples','Student examples','See three computer science portfolios','Compare a frontend project, a data analysis and a QA test with matching free templates.'],
  ['portfolio-about-me-examples','About me','Write a short portfolio bio','Compare four examples for developers, analysts, designers and testers.'],
  ['portfolio-project-examples','Project worksheet','Describe a project in three sentences','Write about the problem, your contribution and how you checked the result.'],
- ['publish-html-portfolio','Publishing','Turn your HTML file into a public link','Prepare your upload folder, test the live site and update it later.']
+ ['publish-html-portfolio','Publishing','Turn your HTML file into a public link','Prepare your upload folder, test the live site and update it later.'],
+ ['portfolio-checklist','Before you apply','Check your portfolio for an internship','Test your links, CV and project evidence with an interactive ten-point checklist.']
  ].map(([path,label,title,description])=>`<a href="/${path}.html"><span>${label}${I('arrow',17)}</span><h3>${title}</h3><p>${description}</p></a>`).join('')}
  </div></section>
  <section id="faq" class="wrap info"><h2>Frequently asked questions</h2>${faq.map(([q,a])=>`<details><summary>${q}${I('plus')}</summary><p>${a}</p></details>`).join('')}</section>
@@ -146,10 +168,27 @@ export function home({brand,hasDraft,render,begin}){
  if(!isIntersecting||!target.isConnected)continue
  catalogObserver.unobserve(target)
  const i=Number(target.dataset.index)
- target.querySelector('.canvas').innerHTML=render(styles[i],i)
+ const thumbnail=thumbnails[styles[i].layout]
+ if(thumbnail){
+ const image=new Image()
+ image.alt=''
+ image.decoding='async'
+ image.fetchPriority='low'
+ image.src='/template-'+thumbnail+'.jpg'
+ image.className='designShot'
+ image.onerror=()=>{
+ if(!target.isConnected)return
+ image.remove()
+ target.querySelector('.canvas').innerHTML=miniature(styles[i],i)
  fitMiniatures(target)
  }
- },{rootMargin:'650px 0px'})
+ target.querySelector('.mini').append(image)
+ continue
+ }
+ target.querySelector('.canvas').innerHTML=miniature(styles[i],i)
+ fitMiniatures(target)
+ }
+ },{rootMargin:'180px 0px'})
  root.querySelectorAll('.card').forEach(card=>catalogObserver.observe(card))
  fitMiniatures(root.querySelector('.showcase'))
  const menu=$('.hamb')
@@ -181,8 +220,8 @@ export function home({brand,hasDraft,render,begin}){
  function demoPreview(){
  const name=trial?.querySelector('input').value.trim()||''
  const canvas=preview.querySelector('.canvas')
- canvas.innerHTML=render(styles[chosen],chosen,paid(styles[chosen].layout)&&!active()?'':name)
- $('.windowBar b').textContent=canvas.querySelector('h1 b')?.textContent||styles[chosen].title
+ canvas.innerHTML=miniature(styles[chosen],chosen,paid(styles[chosen].layout)&&!active()?'':name)
+ $('.windowBar b').textContent=canvas.querySelector('df-title b')?.textContent||styles[chosen].title
  preview.dataset.act='demo:'+chosen
  preview.setAttribute('aria-label','Preview '+styles[chosen].title+' example')
  }
@@ -195,6 +234,13 @@ export function home({brand,hasDraft,render,begin}){
  search.value=term
  search.oninput=()=>{term=search.value;filter()}
  filter()
+ $('.moreDesigns').onclick=()=>{
+ expanded=!expanded
+ filter()
+ const card=expanded?$('.catalog .card:nth-child('+(featuredCount+1)+') .example'):$('.catalogHead .finder')
+ card.focus({preventScroll:true})
+ card.scrollIntoView({block:'center'})
+ }
  root.onclick=e=>{
  if(e.target.closest('a[href="#templates"]')){
  category=categories[0];term=search.value='';tier=''

@@ -288,7 +288,7 @@ function refreshPlan(reason){
  }
  $('#plan').innerHTML=I('spark',15)+(active()?'Pro':'Get Pro')
  if(document.body.classList.contains('landing'))landing()
- panel();site()
+ else {panel();site()}
  toast(reason==='restored'?'Pro restored. No new payment needed.':reason==='updated'?'Your Pro membership has changed. Check your end date under Pro.':active()?'Pro activated. All 30 designs are available.':'Pro access ended. Your draft is still here.')
 }
 function proOnly(label){
@@ -296,6 +296,7 @@ function proOnly(label){
 }
 function editor(){
  document.body.className=''
+ historyButtons();panel();site();toolbar()
  $('#preview').innerHTML=I('eye')+'Preview'
  $('#home').replaceChildren()
  if(!location.search.includes('edit'))window.history.pushState({},'', '/?edit')
@@ -323,6 +324,7 @@ function finder(){
 }
 function landing(){
  document.body.className='landing'
+ frame.replaceChildren()
  home({brand:$('header .brand').innerHTML,hasDraft,begin,render:(style,i,name)=>example(style,i,name).replace(/ id="[^"]*"/g,'')})
 }
 function applyStyle(i){
@@ -772,7 +774,6 @@ async function start(){
  const brand=$('header .brand')
  brand.dataset.act='home';brand.tabIndex=0;brand.role='link'
  brand.onkeydown=e=>{if(e.key==='Enter')act('home')}
- historyButtons();panel();site();toolbar()
  if(location.search.includes('edit'))editor()
  else{
  landing()
